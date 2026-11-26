@@ -1,6 +1,6 @@
 # 32a. Plan lifecycle: what to align in each repo
 
-**Status:** in-progress
+**Status:** complete — every repo upgraded and triaged by 2026-11-19
 
 These are the owner's steps for plan 32's T5 to T18, one section per repo. They were written on
 2026-11-17 from a fresh inventory of every consumer: branch, dirty files, the installed
@@ -12,7 +12,7 @@ How to use it: start a session in the repo and point it at this file: "align thi
 triage list, you confirm it, and the session does the moves and proposes a commit message. Tick
 the repo off here when it's merged.
 
-**Changed 2026-11-17 by [plan 33](archive/33-harness-alignment.md):** § 0 stays as written and comes
+**Changed 2026-11-17 by [plan 33](33-harness-alignment.md):** § 0 stays as written and comes
 first. The per-repo triage (§ 1 and § 2, step 3 below) no longer runs on its own. It is step 3
 of plan 33's per-repo pass (§ 5.1 there), after the harness-template v2 work, so each repo is
 visited once. In that pass:
@@ -52,16 +52,16 @@ Checklist (tick when merged):
 
 | Repo | Docs root | Step 2: upgrade | Step 3: triage |
 |---|---|---|---|
-| cinch | `.docs` | [x] (T5: nothing to render) | [ ] |
+| cinch | `.docs` | [x] (T5: nothing to render) | [x] (plan 33, `07895aa`) |
 | harness-template | `common/.docs` | n/a | [x] (T6, `eea6f58`) |
 | budgetron | `.docs` | [x] | [x] (plan 33 T19, `8f748ce`) |
 | forum | `.docs` | [x] | [x] (plan 33 T14, `ac20601`) |
-| verus | `.docs` | [x] | [ ] |
+| verus | `.docs` | [x] | [x] (plan 33, `a4805d8`) |
 | pugio | `.docs` | [x] | [x] (plan 33 T20, `2008825`) |
 | lthy (`lucky_to_have_you`) | `.agent` → `.docs` | [x] | [x] (plan 33 T16, `784dbd8`) |
 | ortho (`ortho-store`) | `.agent` → `.docs` | [x] | [x] (plan 33 T17, `7c00247`) |
-| dd (`project_deltadocs`) | `.agent` | [x] | [ ] |
-| fsed-odin-docs (`~/work`) | `.agent` | [x] | [x] (plan 33 T21, uncommitted on `chore/harness-v2`) |
+| dd (`project_deltadocs`) | `.agent` → `.docs` | [x] | [x] (plan 33, `50eecb2`) |
+| fsed-odin-docs (`~/work`) | `.agent` | [x] | [x] (plan 33 T21, `137f344`) |
 
 Some repos are left out:
 - fsed-odin-mono stays as it is (Q3).
@@ -278,9 +278,9 @@ Some repos are left out:
 
 ## Handoff
 
-**Last completed:** § 0 steps 1 and 2 (2026-11-17). cinch 0.15.0 is installed. Every repo in
-the checklist ran `cinch upgrade` on `chore/cinch-upgrade-0.15` and merged it (fsed onto `main`).
-cinch needed no commit because its renders were already current. Branches cut before the upgrade
-(pugio's `ui/lock-cover-look`, fsed's `docs/client-feedback-page` worktree, cinch's
-`cli-visual-pass` worktree) still carry the old renders.
-**Resume at:** T6 (harness-template), then step 3 per repo inside plan 33's § 5.1 pass.
+**Last completed:** every repo's step 3 (2026-11-19). The table above has the commits.
+**Verified:** on 2026-11-19, `cinch check --only plans` is green in cinch, verus, dd and fsed-odin-docs, and
+each sets `plans.lifecycle: enforce`.
+**Still stale:** the branches cut before the upgrade (pugio's `ui/lock-cover-look`, fsed's
+`docs/client-feedback-page` worktree, cinch's `cli-visual-pass` worktree) fail `generated`
+until they merge their trunk or run `cinch render`.

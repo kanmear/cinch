@@ -36,7 +36,7 @@ tier three is small in isolation but compounds.
 | 28 | [Absorb the squash-message and version-bump scripts](plans/archive/28-absorb-shared-hook-scripts.md) | 1 (part A), 3 (part B) | **complete** — Part A shipped 2026-11-02 (`commit.squash`, `commit.merge`); Part B is in [Deferred](#deferred) |
 | 30 | [Convention packs: portable conventions, layered and overridable](plans/archive/30-convention-packs.md) | 3 — decide before investing | **cut** 2026-11-01 — replaced by harness-template |
 | 31 | [Conventions sweep, 2026-11-01](plans/archive/31-conventions-sweep.md) | 3 — decide before investing | **complete** — decisions applied; its open steps are under [Open from plan 31](#open-from-plan-31) |
-| 32 | [Plan lifecycle](plans/32-plan-lifecycle.md) ([per-repo steps](plans/32-plan-lifecycle-alignment.md)) | — | **in-progress** — stays live until every repo is done |
+| 32 | [Plan lifecycle](plans/archive/32-plan-lifecycle.md) ([per-repo steps](plans/archive/32-plan-lifecycle-alignment.md)) | — | **complete** — shipped in 0.15.0; every repo swept by 2026-11-19; its § 8 follow-ups are in [Deferred](#deferred) |
 | 33 | [Harness alignment](plans/archive/33-harness-alignment.md) | — | **complete** — template v2 rolled out to every repo; gaps fixed in [34](plans/archive/34-harness-template-gaps.md) |
 | 34 | [Harness-template gaps from the rollout](plans/archive/34-harness-template-gaps.md) | — | **complete** — gaps found in plan 33 Part C; decided 2026-11-18 and split into T1–T16, all done 2026-11-19; template v3 and the nine rollouts pushed |
 

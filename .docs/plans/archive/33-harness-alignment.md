@@ -7,8 +7,8 @@ and `~/.local/share/gladius` (five parallel passes, load-bearing claims re-check
 The owner asked for aligned make commands (`make down` kills the dev tmux session, `make dev`
 opens tmux when it needs several shells), aligned versioning, merging, releasing and deploying,
 and `.docs` as the docs root in every personal repo. The decisions in § 2 were confirmed in that
-session. A fresh session can work from this file, [plan 32](../32-plan-lifecycle.md) and
-[its alignment steps](../32-plan-lifecycle-alignment.md).
+session. A fresh session can work from this file, [plan 32](32-plan-lifecycle.md) and
+[its alignment steps](32-plan-lifecycle-alignment.md).
 
 ## 1. What the sweep found
 

@@ -1,6 +1,6 @@
 # 32. Plan lifecycle: archive, one status vocabulary, owed checks out of plans
 
-**Status:** in-progress
+**Status:** complete — check, `cinch mv`/`plan archive` and templates shipped in 0.15.0; every consumer swept by 2026-11-19
 
 Written 2026-11-17 from a review of how cinch is used across `~/code` and `~/work`
 (survey taken 2026-11-12, re-checked on 2026-11-17). The user asked for one
@@ -61,7 +61,7 @@ No other repo does.
 - **Words.** complete, Complete, done, Done, shipped, closed, open, proposal, draft, built,
   planned, in-progress, cut, "code complete", "only AI-009 is left".
 - Plan 31 already picked one form, `**Status:** <word>`
-  ([31-conventions-sweep.md](archive/31-conventions-sweep.md) § 3, "Status line"). That pick was
+  ([31-conventions-sweep.md](31-conventions-sweep.md) § 3, "Status line"). That pick was
   never applied, because nothing enforces it.
 
 ### 1.5 Files in `plans/` that aren't plans
@@ -75,7 +75,7 @@ No other repo does.
   Plan 31 § 3 "Backlog" picked the roadmap's `## Deferred` section, with a reopen condition
   per entry, as their home.
 - **Records and indexes:** fsed `meeting-2026-10-29.md`, pugio `review-decisions.md`, and
-  cinch's own [31-conventions-sweep.md](archive/31-conventions-sweep.md) ("data, not a plan").
+  cinch's own [31-conventions-sweep.md](31-conventions-sweep.md) ("data, not a plan").
 - **Specs and contracts:** fsed `tech_spec.md`, forum `assistant-contract.md`,
   `v1-domain-rules.md` (forum, verus).
 
@@ -211,7 +211,7 @@ sorting before `p2`, only shows up in the archive.
   must read the staged tree like the others). CINCH-008 (`cinch upgrade` raises a floor only
   when the rendered output changed; T4 changes the rendered output, so T5a's upgrade raises
   every floor). CINCH-001 and CINCH-002 (re-rendering after the template change).
-- **New, to be written into [rules.md](../rules.md) after the checkpoint** (proposed text,
+- **New, to be written into [rules.md](../../rules.md) after the checkpoint** (proposed text,
   not yet numbered items):
   - CINCH-017 (proposed): With `plans.lifecycle: enforce` in `cinch.yml`, every `.md` file
     directly in `<docs>/plans/` or `<docs>/plans/fix/` has a `**Status:**` line in its first
@@ -334,7 +334,7 @@ sorting before `p2`, only shows up in the archive.
 **Verify:** `go test ./...` (templates_test) and `cinch check` green.
 
 ### T5: Install, and dogfood on cinch
-**Status:** [ ]
+**Status:** [x] (`07895aa`, folded into plan 33's `chore/harness-v2`)
 **Depends on:** T4
 **Files:**
 - `make install`; `cinch version` shows the new build through the mise shim.
@@ -357,7 +357,7 @@ sorting before `p2`, only shows up in the archive.
 `fix/` (if any); `grep -rn 'plans/00-overview' README.md AGENTS.md .docs` finds nothing.
 
 ### T5a: Upgrade pass across the consumers, right after the install
-**Status:** [ ]
+**Status:** [x] (2026-11-17, `chore/cinch-upgrade-0.15` in every repo)
 **Depends on:** T5, in the same sitting
 **Files:** in every repo of the sweep table except the dropped ones (T11, T15, T19):
 1. Note any uncommitted changes and leave them alone.
@@ -397,7 +397,7 @@ first, so T6 shows up as its own diff).
 missing.
 
 ### T7–T18: Sweep each consumer (T11 and T15 dropped)
-**Status:** [ ]
+**Status:** [x] (inside plan 33's per-repo pass; commits in [the alignment checklist](32-plan-lifecycle-alignment.md))
 **Depends on:** T5a, T6 for repos created from the template
 **Files:** one task per repo, ideally one session each. The same steps in every repo:
 1. Note any uncommitted changes and leave them alone unless the owner says otherwise.
@@ -478,14 +478,11 @@ triage tasks have no ordering constraint. Start with the repos that have the mos
 
 ## Handoff
 
-**Last completed:** T4. T1–T4 are committed on `feature/plan-lifecycle` (`5df2a33`).
-**Verified:**
-- `go vet . ./internal/...`, `go test ./internal/... .` and `go run . check` all pass,
-  including `generated`.
-- On a copy of pugio's docs with the key set, `plans` flagged the 15 expected files.
-- `plan archive` moved four plans there, rewrote the domain docs' links into `archive/`, left
-  `links` unchanged, and refused the live `p8-daily.md`.
-
-**Resume at:** [32-plan-lifecycle-alignment.md](32-plan-lifecycle-alignment.md) § 0. The owner
-merges, installs, and runs the upgrade pass in every repo in one sitting, then triages each repo
-when convenient.
+**Last completed:** all tasks (2026-11-19). T5 landed on cinch in `07895aa`; T5a ran on
+2026-11-17; T7–T18 ran as step 3 of plan 33's per-repo pass. The commits are in
+[the alignment checklist](32-plan-lifecycle-alignment.md).
+**Verified:** in cinch, verus, dd and fsed-odin-docs, `cinch.yml` sets `plans.lifecycle: enforce` and `cinch check --only plans` is green. Each repo
+has a `roadmap.md` and a `manual-checks.md`, and its live `plans/` holds only `planned` and
+`in-progress` plans. The other repos were ticked when plan 33 merged.
+**Follow-ups:** § 8's open items (a scheduled upgrade sweep, making `plans` default-on) are in
+the roadmap's Deferred table.
