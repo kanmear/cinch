@@ -85,11 +85,18 @@ func impactFor(changedFiles []string, docs []docFrontmatterJSON, markers map[str
 	return append(marked, owned...)
 }
 
-// ownsMatches is prefix-based, not true globbing — matches the existing
-// hookWhenMatches convention (hook.go). See warnGlobLikeOwns for the nudge
-// this implies for an owns: entry containing glob syntax.
+// ownsMatches is prefix-based, not true globbing, and matches whole path
+// components: "internal/sig" owns internal/sig/verify.go but not
+// internal/signature/verify.go. A directory entry may carry a trailing slash
+// ("tui/"), the way a hook's when: list writes one (hookWhenMatches, hook.go,
+// which is a plain string prefix). See warnGlobLikeOwns for the nudge on an
+// owns: entry containing glob syntax.
 func ownsMatches(changed string, owns []string) bool {
 	for _, entry := range owns {
+		entry = strings.TrimRight(entry, "/")
+		if entry == "" {
+			continue
+		}
 		if changed == entry || strings.HasPrefix(changed, entry+"/") {
 			return true
 		}
@@ -100,9 +107,17 @@ func ownsMatches(changed string, owns []string) bool {
 // buildImpact reads content from roots.fsRoot, so docsRoot must sit under it:
 // the hook passes an index snapshot and CmdImpact the working tree.
 func buildImpact(roots checkRoots, docsRoot string, changedFiles, exclude []string) ([]impactHit, error) {
+	hits, _, err := buildImpactReport(roots, docsRoot, changedFiles, exclude)
+	return hits, err
+}
+
+// buildImpactReport is buildImpact plus the changed files no doc's owns:
+// covers, sorted. It leaves out docs themselves and files that carry a
+// marker: the first are not code to own, the second already produced a hit.
+func buildImpactReport(roots checkRoots, docsRoot string, changedFiles, exclude []string) ([]impactHit, []string, error) {
 	docs, err := scanDocFrontmatter(roots, docsRoot)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// extraRoots (rules.roots) is deliberately not threaded in here: impact
 	// only ever matches a marker's file against changedFiles, which are
@@ -110,7 +125,7 @@ func buildImpact(roots checkRoots, docsRoot string, changedFiles, exclude []stri
 	// files can never appear there, so scanning them would be pure overhead.
 	rawMarkers, _, err := scanRuleMarkers(roots, docsRoot, markerScanOptions{exclude: exclude})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// scanRuleMarkers's file locations are joined against fsRoot; changed
 	// files (from git or from CLI args) are always repo-relative, so
@@ -127,7 +142,7 @@ func buildImpact(roots checkRoots, docsRoot string, changedFiles, exclude []stri
 	}
 	items, err := scanRuleDocs(roots, docsRoot)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	rulesByDoc := map[string][]string{}
@@ -146,7 +161,39 @@ func buildImpact(roots checkRoots, docsRoot string, changedFiles, exclude []stri
 			hits[i].doc = filepath.ToSlash(mdscan.RelTo(roots.fsRoot, hits[i].doc))
 		}
 	}
-	return hits, nil
+	docsRel := filepath.ToSlash(mdscan.RelTo(roots.fsRoot, docsRoot))
+	return hits, unownedFiles(changedFiles, docs, markers, docsRel), nil
+}
+
+// unownedFiles lists the changed files that sit outside the docs root, that
+// no doc's owns: covers, and that carry no rule marker.
+func unownedFiles(changedFiles []string, docs []docFrontmatterJSON, markers map[string][]markerLoc, docsRel string) []string {
+	marked := map[string]bool{}
+	for _, locs := range markers {
+		for _, loc := range locs {
+			marked[loc.file] = true
+		}
+	}
+	var unowned []string
+	seen := map[string]bool{}
+	for _, changed := range changedFiles {
+		if seen[changed] || marked[changed] || ownsMatches(changed, []string{docsRel}) {
+			continue
+		}
+		seen[changed] = true
+		owned := false
+		for _, doc := range docs {
+			if ownsMatches(changed, doc.Owns) {
+				owned = true
+				break
+			}
+		}
+		if !owned {
+			unowned = append(unowned, changed)
+		}
+	}
+	sort.Strings(unowned)
+	return unowned
 }
 
 // maxImpactListed caps how many changed files and rule IDs one owns line
@@ -197,6 +244,17 @@ func printImpact(hits []impactHit, capped bool) {
 	fmt.Fprintln(os.Stderr, output.Dim("confirm the docs still match"))
 }
 
+// printUnowned names the changed files no doc owns. Only 'cinch impact' run
+// directly prints it: without it an unmapped file and a file no rule covers
+// both print nothing. The pre-commit hook stays silent about them, since it
+// runs on every commit.
+func printUnowned(unowned []string) {
+	if len(unowned) == 0 {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "cinch impact: no doc owns %s\n", strings.Join(unowned, ", "))
+}
+
 // CmdImpact is a standalone entry point (cinch impact [FILES...]); when no
 // files are given it defaults to the staged diff. Unlike the pre-commit
 // hook's use of buildImpact, a scan error here surfaces loudly — the user
@@ -216,10 +274,11 @@ func CmdImpact(repoRoot string, files []string) int {
 			return output.Fail("impact", err)
 		}
 	}
-	hits, err := buildImpact(workingTreeRoots(repoRoot), docsRoot, files, m.list(pathsExcludeKey))
+	hits, unowned, err := buildImpactReport(workingTreeRoots(repoRoot), docsRoot, files, m.list(pathsExcludeKey))
 	if err != nil {
 		return output.Fail("impact", err)
 	}
 	printImpact(hits, false)
+	printUnowned(unowned)
 	return 0
 }

@@ -136,7 +136,7 @@ func TestCmdImpactSurfacesScanError(t *testing.T) {
 }
 
 func TestOwnsMatchesExactAndPrefix(t *testing.T) {
-	owns := []string{"main.go", "internal/sig"}
+	owns := []string{"main.go", "internal/sig", "tui/"}
 	cases := []struct {
 		name    string
 		changed string
@@ -147,6 +147,9 @@ func TestOwnsMatchesExactAndPrefix(t *testing.T) {
 		{"exact dir", "internal/sig", true},
 		{"sibling dir with shared prefix", "internal/signature/verify.go", false}, // must not prefix-match a sibling dir
 		{"unrelated file", "other.go", false},
+		{"file under a dir written with a trailing slash", "tui/activity.go", true},
+		{"the trailing-slash dir itself", "tui", true},
+		{"sibling of a trailing-slash dir", "tuition/fees.go", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -154,6 +157,81 @@ func TestOwnsMatchesExactAndPrefix(t *testing.T) {
 				t.Errorf("ownsMatches(%q, %v) = %v, want %v", tc.changed, owns, got, tc.want)
 			}
 		})
+	}
+}
+
+// TestImpactOwnsTrailingSlash: a directory entry written as "internal/sig/"
+// owns the files under it, the same as "internal/sig".
+func TestImpactOwnsTrailingSlash(t *testing.T) {
+	root := t.TempDir()
+	docs := filepath.Join(root, ".docs")
+	if err := os.MkdirAll(docs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeOwnsDoc(t, docs, "sig.md", "SIG", []string{"internal/sig/"}, 1)
+
+	hits, err := buildImpact(workingTreeRoots(root), docs, []string{"internal/sig/verify.go"}, nil)
+	if err != nil {
+		t.Fatalf("buildImpact: %v", err)
+	}
+	if len(hits) != 1 || hits[0].kind != "owns" || hits[0].doc != ".docs/sig.md" {
+		t.Fatalf("hits = %+v, want one owns hit on .docs/sig.md", hits)
+	}
+}
+
+// TestCmdImpactNamesUnownedFiles: asked directly, cinch impact says which
+// files no doc owns, so a hole in the map does not read as "no rules apply".
+// Docs themselves, files a doc owns (even a doc with no rules) and files a
+// marker hit names are not listed.
+func TestCmdImpactNamesUnownedFiles(t *testing.T) {
+	root := t.TempDir()
+	docs := filepath.Join(root, ".docs")
+	if err := os.MkdirAll(docs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeOwnsDoc(t, docs, "budget.md", "BUDGET", []string{"src/budget/"}, 1)
+	writeTestFile(t, docs, "empty.md", "---\nowns:\n  - src/auth\n---\n# No rules\n")
+	tests := filepath.Join(root, "tests")
+	if err := os.MkdirAll(tests, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, tests, "budget_test.go", "package tests\n\n// cinch:rule BUDGET-001\nfunc TestBudget() {}\n")
+
+	var code int
+	out := captureStderr(t, func() {
+		code = CmdImpact(root, []string{
+			"src/budget/a.go", "src/auth/x.go", "tests/budget_test.go", ".docs/budget.md", "src/other/z.go", "main.go",
+		})
+	})
+	if code != 0 {
+		t.Fatalf("CmdImpact = %d, want 0; output:\n%s", code, out)
+	}
+	if want := "cinch impact: no doc owns main.go, src/other/z.go\n"; !strings.Contains(out, want) {
+		t.Fatalf("output missing %q:\n%s", want, out)
+	}
+
+	only := captureStderr(t, func() { code = CmdImpact(root, []string{"main.go"}) })
+	if want := "cinch impact: no doc owns main.go\n"; code != 0 || only != want {
+		t.Fatalf("CmdImpact = %d, output %q, want 0 and %q", code, only, want)
+	}
+}
+
+// TestImpactHookSkipsUnowned: the pre-commit path prints on every commit, so
+// it stays silent about files no doc owns.
+func TestImpactHookSkipsUnowned(t *testing.T) {
+	root := t.TempDir()
+	docs := filepath.Join(root, ".docs")
+	if err := os.MkdirAll(docs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeOwnsDoc(t, docs, "budget.md", "BUDGET", []string{"src/budget"}, 1)
+
+	hits, err := buildImpact(workingTreeRoots(root), docs, []string{"main.go"}, nil)
+	if err != nil {
+		t.Fatalf("buildImpact: %v", err)
+	}
+	if out := captureStderr(t, func() { printImpact(hits, true) }); out != "" {
+		t.Fatalf("hook output = %q, want none for an unowned file", out)
 	}
 }
 

@@ -74,8 +74,9 @@ Each rule needs one of two things:
   can't be tested.
 
 The front matter is optional. `owns` lists the code paths the doc's rules
-cover (prefix match, not globs). `cinch impact` reads `owns:`: a change under
-an owned path names that doc's rules.
+cover (prefix match, not globs; `src/auth` and `src/auth/` mean the same).
+`cinch impact` reads `owns:`: a change under an owned path names that doc's
+rules, and a file no doc owns is named as such when you run it yourself.
 
 Here's what `cinch check` prints for the doc above with one mistyped marker:
 
