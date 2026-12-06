@@ -39,6 +39,8 @@ inspect
   cinch ignores           list every cinch:ignore declaration
   cinch rules --json      print the machine-readable rule inventory
   cinch impact [FILES...] advisory: rule IDs a diff plausibly affects (default: staged)
+  cinch owes [--base REF] advisory: rules whose text changed and whose test did not
+                          (against the merge-base with commit.protect's branch, or REF)
 
 move
   cinch mv SRC DST        move a .md file under the docs root and rewrite the links to and in it
@@ -58,7 +60,7 @@ const bareSynopsis = `cinch — check the operational docs that govern a reposit
 run 'cinch help' for the full command list.
 `
 
-var commands = []string{"help", "version", "init", "check", "ignores", "render", "upgrade", "hook", "workflows", "workflow", "index", "rules", "impact", "mv", "plan"}
+var commands = []string{"help", "version", "init", "check", "ignores", "render", "upgrade", "hook", "workflows", "workflow", "index", "rules", "impact", "owes", "mv", "plan"}
 
 func main() {
 	impl.Version = Version
@@ -125,6 +127,8 @@ func main() {
 		os.Exit(rulesCommand(os.Args[2:]))
 	case "impact":
 		os.Exit(impl.CmdImpact(".", os.Args[2:]))
+	case "owes":
+		os.Exit(owesCommand(os.Args[2:]))
 	case "mv":
 		if len(os.Args) != 4 {
 			os.Exit(output.UsageError("mv: requires exactly SRC and DST arguments"))
@@ -218,6 +222,22 @@ func indexCommand(args []string) int {
 		return impl.CmdIndexLinksTo(".", args[1])
 	}
 	return impl.CmdIndexLinksFrom(".", args[1])
+}
+
+// owesCommand parses os.Args by hand, matching indexCommand's convention:
+// no arguments, or --base REF.
+func owesCommand(args []string) int {
+	switch {
+	case len(args) == 0:
+		return impl.CmdOwes(".", "")
+	case args[0] != "--base":
+		return output.UsageError(fmt.Sprintf("owes: unknown argument %q (want --base REF)", args[0]))
+	case len(args) == 1:
+		return output.UsageError("owes: --base requires a REF argument")
+	case len(args) > 2:
+		return output.UsageError("owes: --base takes exactly one REF argument")
+	}
+	return impl.CmdOwes(".", args[1])
 }
 
 // rulesCommand parses os.Args by hand, matching indexCommand's convention:

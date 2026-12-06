@@ -493,9 +493,9 @@ func scanFileMarkers(path string) (map[string][]markerLoc, error) {
 var scanFileMarkersFunc = scanFileMarkers
 
 // markerScanCache keeps each root's marker scan for the length of one run,
-// so the pre-commit hook's rules check and impact advisory share one pass
+// so the pre-commit hook's rules check and owes block share one pass
 // over the tree instead of reading every file twice. It's keyed per scan
-// root because the two scan different root sets: impact leaves out
+// root because the two scan different root sets: owes leaves out
 // rules.roots siblings. A nil cache scans every time.
 type markerScanCache struct {
 	mu    sync.Mutex

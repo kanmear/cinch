@@ -147,6 +147,7 @@ cinch index --links-from PATH
 cinch ignores           list every cinch:ignore and its reason
 cinch rules --json      rule inventory as JSON (rules, markers, ignores, owns)
 cinch impact [FILES]    rule IDs a change may affect (default: staged files)
+cinch owes [--base REF] rules a branch changed without their tests
 cinch mv SRC DST        move a .md file under the docs root, rewriting links to and in it
 cinch plan archive FILE...
                         move complete or cut plans into plans/archive/
@@ -159,7 +160,7 @@ A few notes:
 - **`hook`**: for `pre-commit` and `commit-msg`, it runs the checks and then
   every script registered under `hooks.<event>` in `cinch.yml` whose `when`
   prefixes match the changed files. cinch only runs these scripts; whether
-  they're correct is up to you. The checks and the hook's `impact` list read
+  they're correct is up to you. The checks and the hook's `owes` block read
   the staged content; these scripts see your working tree. When the tree
   differs from the commit, `pre-commit` warns once, with the file counts.
   Scripts get `CINCH_HOOK=<event>` in their environment, and inside
@@ -169,9 +170,19 @@ A few notes:
   `checks` first, so a failure can't be buried under a later script's output.
 - **`impact`**: lists rules from docs whose `owns` covers a changed file, plus
   rules whose marker is in a changed file. Run directly, it lists every changed
-  file and every rule ID. The pre-commit hook prints the same list as a
-  reminder, capped at three per line with a `+N more`, since it prints on every
-  commit. It never fails the commit.
+  file and every rule ID. It never fails a commit, and the pre-commit hook
+  does not print it: the hook prints the `owes` block instead.
+- **`owes`**: compares the staged content with the branch's merge-base with
+  the first `commit.protect` branch (HEAD when there is none, or `--base REF`),
+  so a rule edited in one commit and its test in the next count as one change.
+  A rule is `owed` when its text changed, or it is new, and no file holding its
+  marker differs; whitespace and renumbering don't count. Notes follow: rules
+  that changed with their test, new rules with an ignore, lost markers, owned
+  code that changed while no marker file did, and the rules whose marker files
+  differ while their text did not. It prints nothing when there is nothing to
+  say and exits 0 unless the scan fails. The pre-commit hook prints the same
+  block on every commit, with the last list capped at three and a `+N more`; it
+  never changes the hook's exit code, and a scan error inside it prints nothing.
 - **`index --links-to` / `--links-from`**: reuses the link check's path
   resolution, so it knows which of several `architecture.md` files a given
   `../architecture.md` refers to, which grep can't. A bare basename matches

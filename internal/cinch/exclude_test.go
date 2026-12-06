@@ -117,9 +117,9 @@ func TestPathsExcludeAppliesToRulesJSONAndImpact(t *testing.T) {
 		t.Fatalf("rules = %+v, want AUTH-001 marked only in internal/auth.go", inv.Rules)
 	}
 
-	hits, err := buildImpact(workingTreeRoots(root), docsRoot, []string{"fixtures/f.go"}, m.list(pathsExcludeKey))
+	hits, _, err := buildImpactReport(workingTreeRoots(root), docsRoot, []string{"fixtures/f.go"}, m.list(pathsExcludeKey))
 	if err != nil {
-		t.Fatalf("buildImpact: %v", err)
+		t.Fatalf("buildImpactReport: %v", err)
 	}
 	if len(hits) != 0 {
 		t.Fatalf("hits = %+v, want none (fixtures/f.go is excluded)", hits)

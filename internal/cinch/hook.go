@@ -65,23 +65,15 @@ func cmdHookPreCommit(repoRoot string) int {
 	if err != nil {
 		return output.Fail("hook", err)
 	}
-	// The rules check and the impact advisory below both scan for markers;
-	// one cache makes that a single pass over the tree.
+	// The rules check and the owes block below both scan for markers; one
+	// cache makes that a single pass over the tree.
 	roots.scans = newMarkerScanCache()
 	ok := preCommitChecks(roots) == 0
 
-	// The checks and the impact advisory read the same index snapshot, so
-	// the advisory describes what is being committed. Only dispatchHooks
-	// (project scripts) sees the working tree: they read whatever is on disk.
-	if docsRoot, dErr := ResolveDocsRoot(roots.fsRoot); dErr == nil {
-		if hits, iErr := buildImpact(roots, docsRoot, staged, m.list(pathsExcludeKey)); iErr == nil {
-			printImpact(hits, true)
-		}
-		// iErr is deliberately swallowed: this advisory is a bonus nobody
-		// asked for on this path, and ok must never move because of it —
-		// printing a failure-styled message from a path that still exits 0
-		// would be actively misleading.
-	}
+	// The checks and the owes block read the same index snapshot, so the
+	// block describes what is being committed. Only dispatchHooks (project
+	// scripts) sees the working tree: they read whatever is on disk.
+	hookOwes(repoRoot, roots, m)
 
 	if m != nil {
 		warnIfTreeDiffers(repoRoot, m, staged)

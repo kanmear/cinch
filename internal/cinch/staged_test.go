@@ -202,9 +202,9 @@ func TestImpactReadsStagedSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveDocsRoot: %v", err)
 	}
-	hits, err := buildImpact(roots, docsRoot, []string{"internal/auth.go"}, nil)
+	hits, _, err := buildImpactReport(roots, docsRoot, []string{"internal/auth.go"}, nil)
 	if err != nil {
-		t.Fatalf("buildImpact: %v", err)
+		t.Fatalf("buildImpactReport: %v", err)
 	}
 
 	var sawMarker, sawOwns bool

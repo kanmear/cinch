@@ -11,6 +11,7 @@ owns:
   - internal/cinch/plans.go
   - internal/cinch/move.go
   - internal/cinch/archive.go
+  - internal/cinch/owes.go
   - install.sh
 ---
 
@@ -88,3 +89,15 @@ repository, so an unbound rule or a stray marker fails CI.
     install directory when it's missing, whichever way the directory was
     chosen. Every `cinch upgrade` already released runs the `install.sh` on
     `main`, so these two variables keep their meaning.
+23. **CINCH-023** `cinch owes` compares the staged content with a base: the
+    merge-base of HEAD and the first `commit.protect` branch. The base is
+    HEAD when there is no such branch, when HEAD is on it, or when the two
+    share no history. `--base REF` names another.
+24. **CINCH-024** A rule with a marker is owed when its item text differs
+    between the base and the staged content and no file carrying its marker
+    differs between them. A difference in whitespace only (a re-wrapped item) is not a text
+    change. A rule that is new in the staged content is owed when it has a
+    marker and none of its markers sits in a file that differs.
+25. **CINCH-025** `owes` is advisory: the pre-commit hook's exit code is the
+    same with and without it, and `cinch owes` exits 0 unless the scan itself
+    fails.

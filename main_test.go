@@ -13,7 +13,7 @@ func TestHelpTextListsEveryCommandAndFlag(t *testing.T) {
 			}
 		})
 	}
-	for _, flag := range []string{"--changed", "--staged", "--only", "--links-to", "--links-from", "--json", "MSGFILE", "-h and --help"} {
+	for _, flag := range []string{"--changed", "--staged", "--only", "--links-to", "--links-from", "--json", "--base", "MSGFILE", "-h and --help"} {
 		t.Run(flag, func(t *testing.T) {
 			if !strings.Contains(helpText, flag) {
 				t.Fatalf("help text does not document %q", flag)

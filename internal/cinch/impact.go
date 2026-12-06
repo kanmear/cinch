@@ -104,16 +104,10 @@ func ownsMatches(changed string, owns []string) bool {
 	return false
 }
 
-// buildImpact reads content from roots.fsRoot, so docsRoot must sit under it:
-// the hook passes an index snapshot and CmdImpact the working tree.
-func buildImpact(roots checkRoots, docsRoot string, changedFiles, exclude []string) ([]impactHit, error) {
-	hits, _, err := buildImpactReport(roots, docsRoot, changedFiles, exclude)
-	return hits, err
-}
-
-// buildImpactReport is buildImpact plus the changed files no doc's owns:
-// covers, sorted. It leaves out docs themselves and files that carry a
-// marker: the first are not code to own, the second already produced a hit.
+// buildImpactReport returns the hits for changedFiles and the changed files
+// no doc's owns: covers, sorted. It leaves out docs themselves and files that
+// carry a marker: the first are not code to own, the second already produced
+// a hit. It reads content from roots.fsRoot, so docsRoot must sit under it.
 func buildImpactReport(roots checkRoots, docsRoot string, changedFiles, exclude []string) ([]impactHit, []string, error) {
 	docs, err := scanDocFrontmatter(roots, docsRoot)
 	if err != nil {
@@ -130,8 +124,8 @@ func buildImpactReport(roots checkRoots, docsRoot string, changedFiles, exclude 
 	// scanRuleMarkers's file locations are joined against fsRoot; changed
 	// files (from git or from CLI args) are always repo-relative, so
 	// normalize before matching. This also keeps a snapshot's temporary
-	// directory out of the output. A no-op when fsRoot is "." (CmdImpact and
-	// the pre-commit hook's fast path both pass root=".").
+	// directory out of the output. A no-op when fsRoot is "." (CmdImpact
+	// passes root=".").
 	markers := make(map[string][]markerLoc, len(rawMarkers))
 	for id, locs := range rawMarkers {
 		normalized := make([]markerLoc, len(locs))
@@ -196,9 +190,9 @@ func unownedFiles(changedFiles []string, docs []docFrontmatterJSON, markers map[
 	return unowned
 }
 
-// maxImpactListed caps how many changed files and rule IDs one owns line
-// names before collapsing the rest into "+N more". Only the pre-commit hook
-// caps; 'cinch impact' run directly lists everything.
+// maxImpactListed caps how many rule IDs one list names before collapsing
+// the rest into "+N more". Only the pre-commit hook's owes block caps (see
+// printOwes); 'cinch impact' lists everything.
 const maxImpactListed = 3
 
 // capList joins items, collapsing the tail into "+N more" when capped and
@@ -213,14 +207,12 @@ func capList(items []string, capped bool) (list string, cut bool) {
 // printImpact is the advisory-only output path: never a finding, never
 // affects an exit code. Prints nothing when there's nothing to report.
 // Marker lines come first, then one owns line per doc, then a single
-// closing reminder. capped is true on the pre-commit hook, which prints on
-// every commit; when it actually cut something, the reminder points at
-// 'cinch impact' for the full list.
-func printImpact(hits []impactHit, capped bool) {
+// closing reminder. It lists every file and ID: the pre-commit hook no longer
+// prints it (it prints the owes block instead), so nothing here is capped.
+func printImpact(hits []impactHit) {
 	if len(hits) == 0 {
 		return
 	}
-	anyCut := false
 	fmt.Fprintln(os.Stderr, "cinch impact: this diff plausibly touches:")
 	for _, h := range hits {
 		switch h.kind {
@@ -231,23 +223,14 @@ func printImpact(hits []impactHit, capped bool) {
 			}
 			fmt.Fprintf(os.Stderr, "  %s — marker at %s\n", h.ruleID, strings.Join(locs, ", "))
 		case "owns":
-			files, filesCut := capList(h.files, capped)
-			ids, idsCut := capList(h.ruleIDs, capped)
-			anyCut = anyCut || filesCut || idsCut
-			fmt.Fprintf(os.Stderr, "  %s — owns %s — rules %s\n", h.doc, files, ids)
+			fmt.Fprintf(os.Stderr, "  %s — owns %s — rules %s\n", h.doc, strings.Join(h.files, ", "), strings.Join(h.ruleIDs, ", "))
 		}
-	}
-	if anyCut {
-		fmt.Fprintln(os.Stderr, output.Dim("confirm the docs still match (cinch impact lists every ID)"))
-		return
 	}
 	fmt.Fprintln(os.Stderr, output.Dim("confirm the docs still match"))
 }
 
-// printUnowned names the changed files no doc owns. Only 'cinch impact' run
-// directly prints it: without it an unmapped file and a file no rule covers
-// both print nothing. The pre-commit hook stays silent about them, since it
-// runs on every commit.
+// printUnowned names the changed files no doc owns: without it an unmapped
+// file and a file no rule covers both print nothing.
 func printUnowned(unowned []string) {
 	if len(unowned) == 0 {
 		return
@@ -256,9 +239,8 @@ func printUnowned(unowned []string) {
 }
 
 // CmdImpact is a standalone entry point (cinch impact [FILES...]); when no
-// files are given it defaults to the staged diff. Unlike the pre-commit
-// hook's use of buildImpact, a scan error here surfaces loudly — the user
-// asked for this data directly and didn't get it.
+// files are given it defaults to the staged diff. A scan error surfaces
+// loudly — the user asked for this data directly and didn't get it.
 func CmdImpact(repoRoot string, files []string) int {
 	docsRoot, err := ResolveDocsRoot(repoRoot)
 	if err != nil {
@@ -278,7 +260,7 @@ func CmdImpact(repoRoot string, files []string) int {
 	if err != nil {
 		return output.Fail("impact", err)
 	}
-	printImpact(hits, false)
+	printImpact(hits)
 	printUnowned(unowned)
 	return 0
 }

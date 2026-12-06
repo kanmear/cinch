@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The rules check and the impact advisory both need every marker. The hook
+// The rules check and the owes block both need every marker. The hook
 // must scan each file once and share the result: the scan is nearly all of
 // the hook's cost, so a second pass doubles it.
 func TestPreCommitHookScansEachFileOnce(t *testing.T) {

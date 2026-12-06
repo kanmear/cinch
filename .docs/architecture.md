@@ -11,7 +11,7 @@ git-hook shims into a consumer and runs as the hook dispatcher those shims call.
 | Part | Where | What it holds |
 |---|---|---|
 | Command switch | `main.go` | usage text, `switch os.Args[1]`, `var Version = "dev"` (stamped by `-ldflags`); logic is not here |
-| Features | `internal/cinch/` | every command and check: `check.go` (the check runner and the staged-index snapshot in `staged.go`), `links.go`, `rules.go`, `plans.go`, `checks_misc.go` (commit, core, hooks), `render.go`, `init.go`, `upgrade.go`, `hook.go`, `impact.go`, `move.go`, `archive.go`, `selfupdate.go` |
+| Features | `internal/cinch/` | every command and check: `check.go` (the check runner and the staged-index snapshot in `staged.go`), `links.go`, `rules.go`, `plans.go`, `checks_misc.go` (commit, core, hooks), `render.go`, `init.go`, `upgrade.go`, `hook.go`, `impact.go`, `owes.go`, `move.go`, `archive.go`, `selfupdate.go` |
 | Embedded content | `internal/cinch/docs/` | the workflow templates (`templates/`) and the docs philosophy that `cinch render` writes into a consumer; product content, not this repo's own docs |
 | Mechanism | `internal/gitutil`, `internal/mdscan`, `internal/semver`, `internal/concurrency`, `internal/output` | pure, silent helpers with no dependency on `cinch`'s types (`output` is terminal formatting and error printing) |
 | Release | `.goreleaser.yml`, `.github/workflows/` | goreleaser builds static binaries when a `v<version>` tag is pushed; `test.yml` runs build, vet, tests and `go run . check` |
@@ -31,7 +31,8 @@ git-hook shims into a consumer and runs as the hook dispatcher those shims call.
   after a reinstall.
 - Each shim execs the installed `cinch hook <event>`. cinch runs its own checks for the event, then
   the scripts registered under `hooks.*` in `cinch.yml` (here `make check`, the squash-only test
-  run, and the post-commit version bump).
+  run, and the post-commit version bump). The pre-commit hook also prints the `owes` block, read
+  from the same index snapshot as the checks; it is advisory and never moves the exit code.
 - cinch checks itself: this repo's `cinch.yml` and `.docs/` are the proof, and `go run . check` runs
   them from source in CI. The hooks run the installed binary, so `make install-bin` after changing
   checks or templates.
