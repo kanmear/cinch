@@ -12,6 +12,8 @@ owns:
   - internal/cinch/move.go
   - internal/cinch/archive.go
   - internal/cinch/owes.go
+  - internal/cinch/plantasks.go
+  - internal/cinch/next.go
   - install.sh
 ---
 
@@ -101,3 +103,31 @@ repository, so an unbound rule or a stray marker fails CI.
 25. **CINCH-025** `owes` is advisory: the pre-commit hook's exit code is the
     same with and without it, and `cinch owes` exits 0 unless the scan itself
     fails.
+26. **CINCH-026** With `plans.lifecycle: tasks` in `cinch.yml`, the `plans`
+    check reads every `.md` file directly in `<docs>/plans/` or
+    `<docs>/plans/fix/` as a task plan and reads nothing in
+    `<docs>/plans/archive/`. Each of these is one `plans` finding: a
+    `**Status:**` line above `## Tasks`; a `###` heading under `## Tasks`
+    that is not `### T<n>: <title>`; a task ID used twice; a task whose
+    `**Status:**` line is missing or holds anything but `[ ]`, `[?]` or
+    `[x]`; a `[?]` task with no `**Owner:**` line; a line in a task that
+    starts with a bold `**<name>:**` other than Status, Files, Rules, Verify,
+    Owner and Commit; a rule ID on a `**Rules:**` line that no rule doc
+    defines; a link in a task to an anchor of the same file that no heading
+    of the file produces; a `[x]` task that a rule's ignore reason
+    `test lands in <plan> T<n>` still names, `<plan>` being the plan's file
+    name without `.md`. Text inside a fenced code block is none of these. A
+    plan with no `## Tasks` section has no findings.
+27. **CINCH-027** A plan's state and its waiting work are computed from the
+    task marks alone, in file order. A plan with no task is a `draft`; with
+    every task `[ ]` it is `planned`; with every task `[x]` it is `done`;
+    otherwise it is `in progress`. The task to build is the first `[ ]`
+    task. The tasks waiting on the owner are the `[?]` tasks above it, or
+    every `[?]` task when no `[ ]` task is left. The tasks waiting to be
+    committed are those with a `**Commit:**` line.
+28. **CINCH-028** `cinch next` reads the working tree, changes no file, and
+    exits 0 unless the scan itself fails. With the task to build it prints
+    the task's block as written, the item text of each rule the task names,
+    each section of the plan the task links to, and the `plans.gate`
+    commands when that key is set. It reads plans the same way under either
+    `plans.lifecycle` value and without the key.

@@ -30,4 +30,5 @@ fixtures are listed under `paths.exclude` in `cinch.yml`, so they bind nothing.
 
 ## Manual Verification
 
-See [Manual checks](manual-checks.md).
+A check only the owner can make is an `**Owner:**` line on the plan task it belongs to, and the
+task waits at `[?]` until the owner answers; `cinch next` lists it under `yours`.

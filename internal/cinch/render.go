@@ -24,6 +24,11 @@ var templatesFS embed.FS
 
 const templatesDirectory = "docs/templates"
 
+// tasksTemplatesSubdir holds the variants of the workflows that print a plan
+// shape, rendered in place of the same-named top-level template when
+// plans.lifecycle is tasks.
+const tasksTemplatesSubdir = "tasks"
+
 var varRe = regexp.MustCompile(`\{\{([a-zA-Z0-9_.-]+)\}\}`)
 
 var hookEvents = []string{"pre-commit", "commit-msg", "post-commit"}
@@ -86,6 +91,8 @@ func renderAll(m *manifest) ([]renderFile, error) {
 	vars := substitutionVars(m)
 	vars[pathsDocsKey] = docsRoot
 
+	tasksMode := manifestVar(m, plansLifecycleKey, "") == plansTasksValue
+
 	var files []renderFile
 	var errorLines []string
 	for _, e := range entries {
@@ -94,6 +101,12 @@ func renderAll(m *manifest) ([]renderFile, error) {
 		}
 		name := e.Name()
 		source := templatesDirectory + "/" + name
+		if tasksMode {
+			variant := templatesDirectory + "/" + tasksTemplatesSubdir + "/" + name
+			if _, err := fs.Stat(templatesFS, variant); err == nil {
+				source = variant
+			}
+		}
 		raw, err := fs.ReadFile(templatesFS, source)
 		if err != nil {
 			return nil, fmt.Errorf("internal: reading embedded %s: %w", source, err)

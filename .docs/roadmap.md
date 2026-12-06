@@ -39,8 +39,8 @@ tier three is small in isolation but compounds.
 | 32 | [Plan lifecycle](plans/archive/32-plan-lifecycle.md) ([per-repo steps](plans/archive/32-plan-lifecycle-alignment.md)) | — | **complete** — shipped in 0.15.0; every repo swept by 2026-11-19; its § 8 follow-ups are in [Deferred](#deferred) |
 | 33 | [Harness alignment](plans/archive/33-harness-alignment.md) | — | **complete** — template v2 rolled out to every repo; gaps fixed in [34](plans/archive/34-harness-template-gaps.md) |
 | 34 | [Harness-template gaps from the rollout](plans/archive/34-harness-template-gaps.md) | — | **complete** — gaps found in plan 33 Part C; decided 2026-11-18 and split into T1–T16, all done 2026-11-19; template v3 and the nine rollouts pushed |
-| 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **planned** 2026-12-05 — print-only; the first of three state-derived views (`next`, `here`, `owes`) |
-
+| 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **built** — print-only; the first of three state-derived views (`next`, `here`, `owes`); T5 (blocking or not) waits on a release and two weeks of output |
+| 36 | [`cinch next` and the task-format plan](plans/36-next.md) | — | **built** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`), and this repo runs on it; T6 waits on a release and forum's switch |
 ## Reading order vs. build order
 
 Read 1→10 once for the full argument; *build* in the tier order, since each tier is a
@@ -128,7 +128,8 @@ condition is ever met.
   grouping. Note that
   `05-navigability-check-class.md`'s resolution still names "eventually `cinch
   context`" as a canonical entry point; that is an aside written before this decision,
-  not a commitment.
+  not a commitment. `cinch next` ([plan 36](plans/36-next.md)) is not that report
+  restored: it prints only what the task marks and the rule bindings give.
 - **`cinch move-docs NEW-PATH`** — moved the docs root, rewrote `paths.docs`, and
   re-rendered as one atomic operation, so the manifest could never point at a path the
   directory hadn't followed. Added `294da4d`, cut `d74b89a`. The failure it prevented

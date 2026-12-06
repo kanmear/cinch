@@ -1,7 +1,5 @@
 # 35. `cinch owes`: what a change obliges
 
-**Status:** in-progress
-
 ## Why
 
 cinch holds a checked graph (rule, marker, code path) and uses it for one question at commit
@@ -84,42 +82,16 @@ Notes, in this order:
 
 cinch has no notion of a test file. "A file holding a marker" stands in for it everywhere above.
 
-## Rules
-
-- Existing: CINCH-006 and CINCH-012 — the hook's `owes` reads the same index snapshot as the
-  checks. CINCH-010 — marker order is stable, and the block's order must be too. CINCH-013 —
-  the hook's last lines still name every step. CINCH-014 — where a rule item ends, which is
-  what "the rule's text" means here.
-- New: CINCH-023, CINCH-024, CINCH-025 — written in [Rules](../rules.md), each with an ignore
-  line naming the task that adds its test.
-
-## Test Plan
-
-All in `internal/cinch/owes_test.go`, on scratch repos from `gitTestHelper`.
-
-- [x] CINCH-023: on a topic branch two commits ahead of `main` with `commit.protect: [main]`,
-  the base is the merge-base and the change set holds files from both commits and the index.
-- [x] CINCH-023: the base is HEAD with no `commit.protect`, on the protected branch itself, and
-  for a branch that shares no history with it; `--base` overrides each.
-- [x] CINCH-023 (edge): an unborn HEAD compares against the empty tree, so every staged file
-  differs.
-- [x] CINCH-024: a rule's text changed and its marker file untouched is owed; the same change
-  with the marker file also changed is a note.
-- [x] CINCH-024: a re-wrapped item (whitespace only) is neither owed nor noted.
-- [x] CINCH-024: a new rule with a marker in an untouched file is owed; with its marker in a
-  changed file it is a note; with an ignore and no marker it is a note.
-- [x] CINCH-024 (edge): a rule moved to another doc with the same text is not a text change.
-- [x] CINCH-025: `cinch owes` exits 0 with owed lines printed, and nonzero on malformed front
-  matter (as `cinch impact` does).
-- [x] CINCH-025: the pre-commit hook exits the same with an owed rule staged as without it, and
-  a scan error inside `owes` prints nothing and moves nothing.
-- [x] Output: one golden test of the block above, capped and uncapped.
+The rules are CINCH-023 (the base), CINCH-024 (when a rule is owed) and CINCH-025 (advisory
+only) in [Rules](../rules.md), tested in `internal/cinch/owes_test.go` on scratch repos from
+`gitTestHelper`. The hook's `owes` reads the same index snapshot as the checks (CINCH-006,
+CINCH-012), the block's order is stable as marker order is (CINCH-010), the hook's last lines
+still name every step (CINCH-013), and a rule's text is its item as CINCH-014 bounds it.
 
 ## Tasks
 
 ### T1: The base and the change set
 **Status:** [x]
-**Depends on:** —
 **Files:** `internal/cinch/owes.go` (new: resolve the base from `commit.protect`, `--base`, HEAD
 or the empty tree; list the files that differ between the base and the index),
 `internal/cinch/owes_test.go` (new), `.docs/rules.md` (add `internal/cinch/owes.go` to `owns:`;
@@ -129,7 +101,6 @@ delete CINCH-023's ignore line).
 
 ### T2: Which rules are owed
 **Status:** [x]
-**Depends on:** T1
 **Files:** `internal/cinch/owes.go` (rule items of each rule doc that differs, parsed at the base
 with `git show` and in the snapshot with `parseRuleItems`; text compared with whitespace
 collapsed; owed lines and the five notes computed from the change set, the snapshot's marker
@@ -140,7 +111,6 @@ line).
 
 ### T3: The command and its output
 **Status:** [x]
-**Depends on:** T2
 **Files:** `internal/cinch/owes.go` (`CmdOwes`, the printer), `main.go` (the `owes` case and the
 usage line), `internal/cinch/owes_test.go` (golden output, exit codes), `README.md` (the command
 list and a short passage beside `cinch impact`'s), `.docs/architecture.md` (name `owes.go`),
@@ -151,7 +121,6 @@ list and a short passage beside `cinch impact`'s), `.docs/architecture.md` (name
 
 ### T4: The pre-commit hook prints `owes`
 **Status:** [x]
-**Depends on:** T3
 **Files:** `internal/cinch/hook.go` (the `buildImpact`/`printImpact` call in
 `cmdHookPreCommit` gives way to `owes` on the same snapshot, capped, errors swallowed as now),
 `internal/cinch/impact.go` and its tests (remove what only the hook used),
@@ -162,38 +131,13 @@ list and a short passage beside `cinch impact`'s), `.docs/architecture.md` (name
 scratch branch that edits a rule's text without its test shows the owed line and still commits.
 
 ### T5: Two weeks of output, then decide on blocking
-**Status:** [ ]
-**Depends on:** T4, and a release (the owner's)
-**Files:** this plan's Handoff with the counts; `.docs/roadmap.md` (the next plan, or the
-decision not to block).
-**Rules:** —
-**Verify:** the owner's. After the release reaches limen and forum: how many commits printed an
-owed line, how many of those were real, how many were rewording, and whether agents acted on
-them. Then decide whether owed lines fail the squash, and what the "wording only" escape is.
+**Status:** [?]
+**Files:** `.docs/roadmap.md` (the next plan, or the decision not to block).
+**Owner:** cut a release; after about two weeks of output in limen and forum, decide on blocking
 
-## Handoff
-
-**Last completed:** T4 — the pre-commit hook prints the `owes` block (`hookOwes` in
-`internal/cinch/owes.go`, called from `cmdHookPreCommit` on the snapshot it already has, capped,
-every error swallowed) in place of the impact advisory. `buildImpact` and `printImpact`'s `capped`
-flag are removed from `impact.go`; `cinch impact` is unchanged in behavior. README and
-`.docs/architecture.md` describe the hook's `owes` block.
-**Verified:** `TestCmdHookPreCommitOwes` in `internal/cinch/owes_test.go` (not `hook_test.go`:
-`cinch.yml` excludes that file from marker scans, so a marker there binds nothing). Its four
-subtests carry the `cinch:rule CINCH-025` markers: an owed line prints with the same exit code as
-without; a failing check exits 1 with or without an owed rule; an edit to one rule staged and
-another left unstaged names only the staged one (the block reads the index); a scan error inside
-`owes` prints nothing and exits 0. Mutations that surface the scan error, and that read the working
-tree in `hookOwes`, each fail it. `cinch rules --json` lists CINCH-025's markers in `owes_test.go`.
-`make test`, `make check`, `cinch check`; `make install-bin`, then a commit in a throwaway clone
-that edited a rule's text without its test printed the owed line and still committed.
-**Resume at:** T5, which waits on the owner's release and two weeks of output in limen and forum.
-The code is done; T5 is counting and deciding.
-**Notes:**
-- Work is on `feature/owes`, branched from `docs/plan-35-owes` (which holds the plan commit and
-  is not merged yet), so one `make merge` from `feature/owes` lands both.
-- A release is the owner's (`make release`); until then no consumer repo prints the block.
-- T5's counts come from the hook's stderr: `owed` lines, and whether the commit after one touched
-  a marker file. `cinch owes --base REF` reproduces a past commit's block.
-- A plan may not contain a numbered item that starts with a bold rule ID, or a marker-shaped
-  comment: cinch parses plans as docs.
+Until a release reaches limen and forum, no consumer prints the block. After about two weeks of
+output there: how many commits printed an owed line, how many of those were real, how many were
+rewording, and whether agents acted on them. Then decide whether owed lines fail the squash, and
+what the "wording only" escape is. The code is done; this task is counting and deciding. The counts come from the hook's stderr
+(`owed` lines, and whether the commit after one touched a marker file) and go under this task.
+`cinch owes --base REF` reproduces a past commit's block.

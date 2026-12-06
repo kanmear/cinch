@@ -343,7 +343,7 @@ func TestCmdInitClosesWithSummaryAndNextStep(t *testing.T) {
 				t.Fatalf("CmdInit = %d, want 0", code)
 			}
 
-			workflows := len(renderedWorkflows(t))
+			workflows := len(renderedWorkflows(t, ""))
 			want := fmt.Sprintf("cinch is set up: cinch.yml, %d workflows, %d hook shims, %s\nnext: add rules under .docs/, then run 'cinch check'\n",
 				workflows, len(hookEvents), tc.hooks)
 			if !strings.HasSuffix(stdout, want) {

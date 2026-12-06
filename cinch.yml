@@ -15,10 +15,12 @@ paths:
 require:
   cinch: any
 
-# Plans: one `**Status:** <word>` line each; finished and cut plans move to
-# .docs/plans/archive/ (`cinch plan archive`).
+# Plans: a title, prose and `## Tasks`; each task's mark (`[ ]`, `[?]`, `[x]`) is its state, and
+# `cinch next` prints what is waiting. A finished plan is deleted; .docs/plans/archive/ holds the
+# plans from before the switch and is not read. `gate` is the commands `cinch next` names.
 plans:
-  lifecycle: enforce
+  lifecycle: tasks
+  gate: [make check, make test]
 
 # .docs/git-conventions.md. Trunk flow: `main` is the only long-lived branch and topic
 # branches land on it as one squash commit, `merge: <branch>` (`make merge`).

@@ -113,7 +113,7 @@ code review and the `docs-audit-coverage` workflow.
 | `links` | a relative markdown link under the docs root doesn't resolve |
 | `rules` | a rule has no marker or ignore; a marker names an unknown rule; a rule ID appears twice. Also scans `rules.roots` if set |
 | `index` | a doc outside `plans/` has no `# ` title |
-| `plans` | (opt-in) with `plans.lifecycle: enforce`, a plan's `**Status:**` line (first 15 lines) is missing or its word doesn't match its folder: `planned`/`in-progress` in `plans/` and `plans/fix/`, `complete`/`cut` in `plans/archive/` |
+| `plans` | (opt-in) with `plans.lifecycle: enforce`, a plan's `**Status:**` line (first 15 lines) is missing or its word doesn't match its folder: `planned`/`in-progress` in `plans/` and `plans/fix/`, `complete`/`cut` in `plans/archive/`. With `tasks`, the plans in `plans/` and `plans/fix/` (never `archive/`) are read as task plans: no status line above `## Tasks`, every `###` under it is `### T<n>: <title>` with a unique ID, each task has a `**Status:**` of `[ ]`, `[?]` or `[x]` (`[?]` needs an `**Owner:**`), only the fields Status, Files, Rules, Verify, Owner, Commit, every rule ID named on a `**Rules:**` line exists, a task's `#anchor` links resolve, and no `[x]` task is still named by a rule's `test lands in <plan> T<n>` ignore |
 | `generated` | a rendered workflow or hook shim differs from what `cinch render` would write now |
 | `hooks` | `core.hooksPath` isn't set to `paths.hooks` |
 | `commit` | (opt-in) the commit subject doesn't match `commit.pattern`; mid squash-merge, `commit.squash.<branch>` for the current branch; mid merge, `commit.merge` (`exempt`, `reject` or a pattern); a plain commit on a `commit.protect` branch |
@@ -148,6 +148,7 @@ cinch ignores           list every cinch:ignore and its reason
 cinch rules --json      rule inventory as JSON (rules, markers, ignores, owns)
 cinch impact [FILES]    rule IDs a change may affect (default: staged files)
 cinch owes [--base REF] rules a branch changed without their tests
+cinch next [NAME]       what waits in the live plans, and the task to build in full
 cinch mv SRC DST        move a .md file under the docs root, rewriting links to and in it
 cinch plan archive FILE...
                         move complete or cut plans into plans/archive/
@@ -183,6 +184,24 @@ A few notes:
   say and exits 0 unless the scan fails. The pre-commit hook prints the same
   block on every commit, with the last list capped at three and a `+N more`; it
   never changes the hook's exit code, and a scan error inside it prints nothing.
+- **`next`**: reads the plans directly in `plans/` and `plans/fix/` (never
+  `plans/archive/`) from the working tree, so an unstaged mark change shows, and
+  prints to stdout so the text can be piped as a brief. One header line per plan
+  (file name order, fix plans after, named `fix/<slug>`): its state, `N of M
+  done`, and `close it` when every task is `[x]`. Under a plan in progress come
+  its `commit` lines (tasks with a `**Commit:**` line), the `yours` tasks (`[?]`,
+  waiting on the owner) and the `build` task (the first `[ ]`); a finished
+  plan still lists its `commit` lines. When exactly one plan is in progress, or
+  `NAME` is a plan's file name without `.md` (`fix/<slug>`, or the bare slug of a
+  fix plan), the task to build follows in full: its block without the `Status`
+  line, the sections of the plan it links with `#anchor` (GitHub's heading
+  slugs), the text and `path:line` of each rule on its `**Rules:**` line (`(no
+  test yet)` for a rule with an ignore and no marker, `not found in any rule doc`
+  for an unknown ID), the `plans.gate` commands and a last line naming the steps
+  of one unit. A named `planned` plan prints its first task. A `NAME` that is no
+  live plan is a usage error naming the live plans. It exits 0 unless the scan
+  fails, reads plans the same way whatever `plans.lifecycle` says, and changes no
+  file.
 - **`index --links-to` / `--links-from`**: reuses the link check's path
   resolution, so it knows which of several `architecture.md` files a given
   `../architecture.md` refers to, which grep can't. A bare basename matches
@@ -207,6 +226,8 @@ A few notes:
 from `cinch.yml`. The `generated` check fails if you edit them by hand. To
 change them, change `cinch.yml`. Render removes files it generated earlier
 that it no longer produces; files without cinch's header are never touched.
+With `plans.lifecycle: tasks`, render writes the `tasks` variant of
+`dev-plan-feature.md`, `dev-execute-plan.md` and `dev-fix-bug.md` under the same names.
 
 | workflow | use it when | what it does |
 |---|---|---|
@@ -273,9 +294,11 @@ hooks:
 #    dev: '^merge: (feature|fix)/.+'
 #  merge: exempt   # or reject, or a regexp
 
-# Optional: `enforce` makes the plans check require every plan's `**Status:**` line to match its folder.
+# Optional: `enforce` makes the plans check require every plan's `**Status:**` line to match its folder;
+# `tasks` checks plans written as `## Tasks` of `### T<n>:` blocks (status lines, field names, marks, rule IDs, anchors).
 #plans:
-#  lifecycle: enforce
+#  lifecycle: enforce   # or tasks (also renders the tasks variant of three workflows)
+#  gate: [make check, make test]   # `cinch next` prints these as its `gate` line
 
 # Optional: set to false to stop `cinch init` from writing the AGENTS.md pointer.
 #agents:

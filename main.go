@@ -41,6 +41,8 @@ inspect
   cinch impact [FILES...] advisory: rule IDs a diff plausibly affects (default: staged)
   cinch owes [--base REF] advisory: rules whose text changed and whose test did not
                           (against the merge-base with commit.protect's branch, or REF)
+  cinch next [NAME]       what waits in the live plans; the task to build, in full, when one
+                          plan is in progress or NAME picks one (prints to stdout)
 
 move
   cinch mv SRC DST        move a .md file under the docs root and rewrite the links to and in it
@@ -60,7 +62,7 @@ const bareSynopsis = `cinch — check the operational docs that govern a reposit
 run 'cinch help' for the full command list.
 `
 
-var commands = []string{"help", "version", "init", "check", "ignores", "render", "upgrade", "hook", "workflows", "workflow", "index", "rules", "impact", "owes", "mv", "plan"}
+var commands = []string{"help", "version", "init", "check", "ignores", "render", "upgrade", "hook", "workflows", "workflow", "index", "rules", "impact", "owes", "next", "mv", "plan"}
 
 func main() {
 	impl.Version = Version
@@ -129,6 +131,8 @@ func main() {
 		os.Exit(impl.CmdImpact(".", os.Args[2:]))
 	case "owes":
 		os.Exit(owesCommand(os.Args[2:]))
+	case "next":
+		os.Exit(nextCommand(os.Args[2:]))
 	case "mv":
 		if len(os.Args) != 4 {
 			os.Exit(output.UsageError("mv: requires exactly SRC and DST arguments"))
@@ -238,6 +242,20 @@ func owesCommand(args []string) int {
 		return output.UsageError("owes: --base takes exactly one REF argument")
 	}
 	return impl.CmdOwes(".", args[1])
+}
+
+// nextCommand parses os.Args by hand, matching owesCommand's convention:
+// no arguments, or one plan NAME.
+func nextCommand(args []string) int {
+	switch {
+	case len(args) == 0:
+		return impl.CmdNext(".", "")
+	case len(args) > 1:
+		return output.UsageError("next: takes at most one NAME argument")
+	case strings.HasPrefix(args[0], "-"):
+		return output.UsageError(fmt.Sprintf("next: unknown argument %q (want a plan NAME)", args[0]))
+	}
+	return impl.CmdNext(".", args[0])
 }
 
 // rulesCommand parses os.Args by hand, matching indexCommand's convention:

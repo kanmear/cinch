@@ -216,3 +216,294 @@ func TestCheckPlansUnknownKeyValue(t *testing.T) {
 		}
 	}
 }
+
+const plansTasksManifest = "paths:\n  docs: .docs\nplans:\n  lifecycle: tasks\n"
+
+// planLines joins lines into a plan file's text.
+func planLines(lines ...string) string { return strings.Join(lines, "\n") + "\n" }
+
+// tasksRulesDoc is a rule doc defining TST-001, with no ignore.
+const tasksRulesDoc = "# Rules\n\n1. **TST-001** the rule\n"
+
+// tasksCleanPlan is a plan every check of CINCH-026 passes; the defect cases
+// below change one thing in it.
+var tasksCleanPlan = planLines(
+	"# Plan A",
+	"",
+	"Prose.",
+	"",
+	"## Tasks",
+	"",
+	"### T1: One",
+	"**Status:** [x]",
+	"**Files:** a.go",
+	"**Rules:** TST-001",
+	"**Verify:** `make test`",
+	"See [the prose](#plan-a).",
+	"",
+	"### T2: Two",
+	"**Status:** [?]",
+	"**Owner:** check it by eye",
+)
+
+// plansFindingsOf runs the plans check under tasks over files (docs-relative)
+// and returns what it found.
+func plansFindingsOf(t *testing.T, files map[string]string) ([]finding, string) {
+	t.Helper()
+	result, docsRoot := checkPlansTest(t, plansTasksManifest, files)
+	return result.findings, docsRoot
+}
+
+// wantOnePlansFinding runs defect and asserts exactly one plans finding on
+// the given line of plans/a.md whose message contains every part; then runs
+// clean and asserts none.
+func wantOnePlansFinding(t *testing.T, defect, clean string, extra map[string]string, line int, parts ...string) {
+	t.Helper()
+	files := func(plan string) map[string]string {
+		out := map[string]string{"plans/a.md": plan}
+		for name, content := range extra {
+			out[name] = content
+		}
+		return out
+	}
+	findings, docsRoot := plansFindingsOf(t, files(defect))
+	if len(findings) != 1 {
+		t.Fatalf("findings = %+v, want exactly one", findings)
+	}
+	f := findings[0]
+	if f.check != "plans" || f.level != "error" || f.file != filepath.Join(docsRoot, "plans", "a.md") || f.line != line {
+		t.Fatalf("finding = %+v, want a plans error on plans/a.md line %d", f, line)
+	}
+	for _, want := range parts {
+		if !strings.Contains(f.message, want) {
+			t.Fatalf("message = %q, want it to contain %q", f.message, want)
+		}
+	}
+	if findings, _ = plansFindingsOf(t, files(clean)); len(findings) != 0 {
+		t.Fatalf("with the defect removed, findings = %+v, want none", findings)
+	}
+}
+
+// replaceLine returns plan with its 1-based line n replaced by text.
+func replaceLine(plan string, n int, text string) string {
+	lines := strings.Split(plan, "\n")
+	lines[n-1] = text
+	return strings.Join(lines, "\n")
+}
+
+// insertLine returns plan with text as the new 1-based line n.
+func insertLine(plan string, n int, text string) string {
+	lines := strings.Split(plan, "\n")
+	lines = append(lines[:n-1], append([]string{text}, lines[n-1:]...)...)
+	return strings.Join(lines, "\n")
+}
+
+// catch-matrix: plans | caught | a plan status line above ## Tasks (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansStatusAboveTasks(t *testing.T) {
+	defect := insertLine(tasksCleanPlan, 3, "**Status:** planned")
+	wantOnePlansFinding(t, defect, tasksCleanPlan, map[string]string{"rules.md": tasksRulesDoc}, 3, "**Status:**", "## Tasks")
+}
+
+// catch-matrix: plans | caught | a ### heading under ## Tasks that is not ### T<n>: <title> (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansMalformedTaskHeading(t *testing.T) {
+	extra := map[string]string{"rules.md": tasksRulesDoc}
+	t.Run("not a task heading", func(t *testing.T) {
+		defect := insertLine(tasksCleanPlan, 13, "### Notes")
+		wantOnePlansFinding(t, defect, tasksCleanPlan, extra, 13, "### T<n>: <title>")
+	})
+	t.Run("empty title", func(t *testing.T) {
+		defect := replaceLine(tasksCleanPlan, 14, "### T2:")
+		wantOnePlansFinding(t, defect, tasksCleanPlan, extra, 14, "### T<n>: <title>")
+	})
+}
+
+// catch-matrix: plans | caught | a task ID used twice (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansDuplicateTaskID(t *testing.T) {
+	defect := replaceLine(tasksCleanPlan, 14, "### T1: Two")
+	wantOnePlansFinding(t, defect, tasksCleanPlan, map[string]string{"rules.md": tasksRulesDoc}, 14, "T1", "twice")
+}
+
+// catch-matrix: plans | caught | a task with no Status field, or a Status that is not [ ], [?] or [x] (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansTaskStatus(t *testing.T) {
+	extra := map[string]string{"rules.md": tasksRulesDoc}
+	t.Run("missing", func(t *testing.T) {
+		defect := strings.Replace(tasksCleanPlan, "**Status:** [x]\n", "", 1)
+		wantOnePlansFinding(t, defect, tasksCleanPlan, extra, 7, "**Status:**", "[ ]", "[?]", "[x]")
+	})
+	for _, value := range []string{"[x] done", "[X]", "[ ]x", "done", "[]"} {
+		t.Run("value "+value, func(t *testing.T) {
+			defect := replaceLine(tasksCleanPlan, 8, "**Status:** "+value)
+			wantOnePlansFinding(t, defect, tasksCleanPlan, extra, 8, "**Status:**", "[ ]", "[?]", "[x]")
+		})
+	}
+}
+
+// catch-matrix: plans | caught | a [?] task with no Owner line (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansOwnerMissing(t *testing.T) {
+	defect := strings.Replace(tasksCleanPlan, "**Owner:** check it by eye\n", "", 1)
+	wantOnePlansFinding(t, defect, tasksCleanPlan, map[string]string{"rules.md": tasksRulesDoc}, 15, "[?]", "**Owner:**")
+}
+
+// catch-matrix: plans | caught | a task field other than Status, Files, Rules, Verify, Owner, Commit (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansUnknownField(t *testing.T) {
+	defect := insertLine(tasksCleanPlan, 9, "**Depends on:** T0")
+	wantOnePlansFinding(t, defect, tasksCleanPlan, map[string]string{"rules.md": tasksRulesDoc}, 9, "Depends on", "Status, Files, Rules, Verify, Owner, Commit")
+}
+
+// catch-matrix: plans | caught | a Rules line naming a rule ID no rule doc defines (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansUnknownRuleID(t *testing.T) {
+	defect := replaceLine(tasksCleanPlan, 10, "**Rules:** TST-001, TST-404")
+	wantOnePlansFinding(t, defect, tasksCleanPlan, map[string]string{"rules.md": tasksRulesDoc}, 10, "TST-404", "not defined in any rule doc")
+}
+
+// catch-matrix: plans | caught | a link to a same-file anchor no heading produces (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansBrokenAnchor(t *testing.T) {
+	defect := replaceLine(tasksCleanPlan, 12, "See [the prose](#plan-b).")
+	wantOnePlansFinding(t, defect, tasksCleanPlan, map[string]string{"rules.md": tasksRulesDoc}, 12, "#plan-b")
+}
+
+// catch-matrix: plans | caught | a [x] task whose rule's ignore still says the test lands in it (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansDoneTaskStillIgnored(t *testing.T) {
+	rules := "# Rules\n\n1. **TST-001** the rule\n   <!-- cinch:ignore: test lands in a T1 -->\n"
+	clean := replaceLine(tasksCleanPlan, 8, "**Status:** [ ]")
+	wantOnePlansFinding(t, tasksCleanPlan, clean, map[string]string{"rules.md": rules}, 8, "TST-001", "rules.md:4", "T1")
+}
+
+// cinch:rule CINCH-026
+func TestCheckPlansTasksCleanPlanAndNoTasksSection(t *testing.T) {
+	findings, _ := plansFindingsOf(t, map[string]string{
+		"plans/a.md":     tasksCleanPlan,
+		"plans/fix/b.md": tasksCleanPlan,
+		// Today's format, a status line and all, has no ## Tasks section to read.
+		"plans/c.md": "# C\n\n**Status:** planned\n\n### Notes\n**Depends on:** x\n",
+		"rules.md":   tasksRulesDoc,
+	})
+	if len(findings) != 0 {
+		t.Fatalf("findings = %+v, want none", findings)
+	}
+}
+
+// cinch:rule CINCH-026
+func TestCheckPlansTasksReadsPlansAndFixNotArchive(t *testing.T) {
+	bad := planLines("# A", "", "## Tasks", "", "### T1: One", "**Depends on:** x")
+	findings, docsRoot := plansFindingsOf(t, map[string]string{
+		"plans/archive/old.md": bad,
+		"plans/fix/b.md":       bad,
+		"plans/notes/c.md":     bad,
+	})
+	if len(findings) != 2 {
+		t.Fatalf("findings = %+v, want the fix plan's two (no Status, unknown field) and nothing from archive/ or notes/", findings)
+	}
+	for _, f := range findings {
+		if f.file != filepath.Join(docsRoot, "plans", "fix", "b.md") {
+			t.Fatalf("finding = %+v, want it on plans/fix/b.md", f)
+		}
+	}
+}
+
+// cinch:rule CINCH-026
+// cinch:rule CINCH-005
+func TestCheckPlansTasksFencesAndInlineCodeAreNotFindings(t *testing.T) {
+	plan := planLines(
+		"# A",
+		"",
+		"```",
+		"**Status:** planned",
+		"### Notes",
+		"```",
+		"",
+		"## Tasks",
+		"",
+		"### T1: One",
+		"**Status:** [ ]",
+		"```",
+		"**Depends on:** T0",
+		"See [gone](#nowhere).",
+		"### Nope",
+		"```",
+		"A link in code, `[gone](#nowhere)`, is not a link.",
+	)
+	findings, _ := plansFindingsOf(t, map[string]string{"plans/a.md": plan})
+	if len(findings) != 0 {
+		t.Fatalf("findings = %+v, want none", findings)
+	}
+}
+
+// cinch:rule CINCH-026
+func TestCheckPlansTasksIgnoreNamingAnotherPlansTask(t *testing.T) {
+	rules := planLines(
+		"# Rules",
+		"",
+		"1. **TST-001** the rule",
+		"   <!-- cinch:ignore: test lands in b T2 -->",
+		"2. **TST-002** another",
+		"   <!-- cinch:ignore: test lands in a T20 -->",
+	)
+	plan := planLines(
+		"# A", "", "## Tasks", "",
+		"### T2: Two", "**Status:** [x]", "**Rules:** TST-001", "",
+		"### T3: Three", "**Status:** [x]", "**Rules:** TST-002",
+	)
+	findings, _ := plansFindingsOf(t, map[string]string{"plans/a.md": plan, "rules.md": rules})
+	if len(findings) != 0 {
+		t.Fatalf("findings = %+v, want none: the ignores name plan b's T2 and plan a's T20", findings)
+	}
+}
+
+// cinch:rule CINCH-026
+func TestCheckPlansTasksRuleDocScanErrorIsAFinding(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("a file mode does not stop root from reading")
+	}
+	root, docsRoot := plansTestRepo(t, plansTasksManifest, map[string]string{
+		"plans/a.md": tasksCleanPlan,
+		"rules.md":   tasksRulesDoc,
+	})
+	unreadable := filepath.Join(docsRoot, "rules.md")
+	if err := os.Chmod(unreadable, 0); err != nil {
+		t.Fatal(err)
+	}
+	result := checkPlans(workingTreeRoots(root), docsRoot, loadTestManifest(t, root))
+	if len(result.findings) != 1 || result.findings[0].check != "plans" || !strings.Contains(result.findings[0].message, "failed to scan") {
+		t.Fatalf("findings = %+v, want one scan-error finding", result.findings)
+	}
+}
+
+// cinch:rule CINCH-026
+func TestCheckPlansTasksReadsRuleDocsOnlyWhenAPlanNeedsThem(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("a file mode does not stop root from reading")
+	}
+	plan := planLines("# A", "", "## Tasks", "", "### T1: One", "**Status:** [ ]", "**Rules:** —", "", "### T2: Two", "**Status:** [?]", "**Owner:** you")
+	root, docsRoot := plansTestRepo(t, plansTasksManifest, map[string]string{"plans/a.md": plan, "rules.md": tasksRulesDoc})
+	if err := os.Chmod(filepath.Join(docsRoot, "rules.md"), 0); err != nil {
+		t.Fatal(err)
+	}
+	result := checkPlans(workingTreeRoots(root), docsRoot, loadTestManifest(t, root))
+	if len(result.findings) != 0 {
+		t.Fatalf("findings = %+v, want none: no task names a rule and none is [x], so the rule docs are not read", result.findings)
+	}
+}
+
+// cinch:rule CINCH-017
+func TestCheckPlansUnknownValueNamesBothAllowed(t *testing.T) {
+	root, docsRoot := plansTestRepo(t, "paths:\n  docs: .docs\nplans:\n  lifecycle: strict\n", nil)
+	result := checkPlans(workingTreeRoots(root), docsRoot, loadTestManifest(t, root))
+	if len(result.findings) != 1 {
+		t.Fatalf("findings = %+v, want exactly one", result.findings)
+	}
+	for _, want := range []string{`"strict"`, `"enforce"`, `"tasks"`} {
+		if !strings.Contains(result.findings[0].message, want) {
+			t.Fatalf("message = %q, want it to contain %s", result.findings[0].message, want)
+		}
+	}
+}
