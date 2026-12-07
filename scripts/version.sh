@@ -1,5 +1,5 @@
 #!/bin/sh
-# harness-template v3
+# harness-template v4
 # scripts/version.sh <show|major|minor|patch|file>: the repo's version, kept in a root
 # VERSION file holding `x.y.z` (one line). Managed by the harness template, never edited in a repo.
 #

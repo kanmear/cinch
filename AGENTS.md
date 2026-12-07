@@ -51,9 +51,11 @@ through it via `.docs/workflows/dev-execute-plan.md` (`cinch workflow dev-execut
 ## Harness
 
 - **Session start.** `.claude/settings.json` runs two hooks. `inject-agents.sh` prints the
-  branch and each plan's status line, nothing else (this file is already loaded through
-  `CLAUDE.md`); plans under `tasks` have no status line, so it lists none until harness-template
-  makes the hook a call to `cinch next`. `check-git-setup.sh` runs `cinch init` only when `core.hooksPath` is unset, and
+  branch and what `cinch next` lists (the plan headers and the commit / yours / build lines, or
+  its no-live-plans line), with one more line pointing at `cinch next` when a task is to build
+  (one line saying why when `cinch` is missing or fails); nothing else (this file is already
+  loaded through `CLAUDE.md`).
+  `check-git-setup.sh` runs `cinch init` only when `core.hooksPath` is unset, and
   otherwise only warns: `cinch` missing, `core.hooksPath` set elsewhere, or the session on `main`.
 - **Git hooks** (cinch, configured in `cinch.yml`). `pre-commit` runs `cinch check` and
   `make check`, and on a squash `make test`; `commit-msg` enforces the `commit:` block

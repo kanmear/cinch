@@ -1,5 +1,5 @@
 #!/bin/sh
-# harness-template v3
+# harness-template v4
 # scripts/prune.sh [--confirm]: delete local topic branches whose squash already landed on main.
 # Managed by the harness template, never edited in a repo.
 #
