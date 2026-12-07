@@ -41,6 +41,7 @@ tier three is small in isolation but compounds.
 | 34 | [Harness-template gaps from the rollout](plans/archive/34-harness-template-gaps.md) | — | **complete** — gaps found in plan 33 Part C; decided 2026-11-18 and split into T1–T16, all done 2026-11-19; template v3 and the nine rollouts pushed |
 | 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **built** — print-only; the first of three state-derived views (`next`, `here`, `owes`); T5 (blocking or not) waits on a release and two weeks of output |
 | 36 | [`cinch next` and the task-format plan](plans/36-next.md) | — | **built** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`), and this repo runs on it; T6 waits on a release and forum's switch |
+| 37 | [harness-template on the task format](plans/37-template-next.md) | — | **planned** — the session-start hook prints what `cinch next` lists; a new repo is seeded on `tasks`; work is in `~/code/harness-template` |
 ## Reading order vs. build order
 
 Read 1→10 once for the full argument; *build* in the tier order, since each tier is a
