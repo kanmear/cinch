@@ -106,6 +106,7 @@ One pass at start, on a nudge after each upload and every 5 minutes.
 **Files:** backend/voice/, backend/config/config.go
 **Rules:** VOICE-003, VOICE-004
 **Verify:** `make test-backend`
+
 See [the worker](#the-worker).
 ```
 
@@ -140,6 +141,7 @@ progress, or `NAME` matches one plan's file name without `.md`, the task to buil
 **Files:** backend/voice/, backend/config/config.go
 **Rules:** VOICE-003, VOICE-004
 **Verify:** `make test-backend`
+
 See [the worker](#the-worker).
 
 ## The worker
