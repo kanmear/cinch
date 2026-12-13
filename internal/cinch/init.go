@@ -74,8 +74,9 @@ func CmdInit(repoRoot string) int {
 		return output.Fail("init", err)
 	}
 
-	if code := CmdRender(repoRoot); code != 0 {
-		return code
+	shims := buildHookShims(hooksPathValue(m))
+	if _, err := writeRenderedFiles(repoRoot, shims); err != nil {
+		return output.Fail("init", err)
 	}
 
 	hooksActive := false
@@ -98,34 +99,19 @@ func CmdInit(repoRoot string) int {
 		output.Skip("init", fmt.Sprintf("%s is false — %s left alone", agentsPointerKey, agentsFile))
 	}
 
-	return printInitSummary(m, hooksActive)
+	return printInitSummary(m, len(shims), hooksActive)
 }
 
 // printInitSummary closes init's output with what is now in place and the
-// next step, counted from the render itself so it can't drift from it.
-func printInitSummary(m *manifest, hooksActive bool) int {
-	files, err := renderAll(m)
-	if err != nil {
-		return output.Fail("init", err)
-	}
+// next step, counted from the hook shims it wrote.
+func printInitSummary(m *manifest, shims int, hooksActive bool) int {
 	docsRoot := docsPathValue(m)
-	workflowPrefix := docsRoot + "/" + workflowsSubdir + "/"
-	hookPrefix := hooksPathValue(m) + "/"
-	workflows, shims := 0, 0
-	for _, f := range files {
-		switch {
-		case strings.HasPrefix(f.destination, workflowPrefix):
-			workflows++
-		case strings.HasPrefix(f.destination, hookPrefix):
-			shims++
-		}
-	}
 	hooks := "hooks active"
 	if !hooksActive {
 		hooks = "hooks not active"
 	}
-	output.Success("cinch is set up: %s, %d %s, %d hook %s, %s",
-		manifestPath, workflows, output.Plural(workflows, "workflow"), shims, output.Plural(shims, "shim"), hooks)
+	output.Success("cinch is set up: %s, %d hook %s, %s",
+		manifestPath, shims, output.Plural(shims, "shim"), hooks)
 	output.Step("next: add rules under %s/, then run 'cinch check'", strings.TrimRight(docsRoot, "/"))
 	return 0
 }

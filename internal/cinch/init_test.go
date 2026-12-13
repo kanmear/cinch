@@ -271,6 +271,9 @@ func TestAgentPointerBlockHasNoPhantomMarkers(t *testing.T) {
 
 func TestCmdInitAgentsPointerKeepsRulesCheckSkipped(t *testing.T) {
 	root := initAgentsRepo(t, "paths:\n  docs: .docs\n")
+	if err := os.MkdirAll(filepath.Join(root, ".docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	mustCmdInit(t, root)
 
 	var code int
@@ -343,14 +346,69 @@ func TestCmdInitClosesWithSummaryAndNextStep(t *testing.T) {
 				t.Fatalf("CmdInit = %d, want 0", code)
 			}
 
-			workflows := len(renderedWorkflows(t, ""))
-			want := fmt.Sprintf("cinch is set up: cinch.yml, %d workflows, %d hook shims, %s\nnext: add rules under .docs/, then run 'cinch check'\n",
-				workflows, len(hookEvents), tc.hooks)
+			want := fmt.Sprintf("cinch is set up: cinch.yml, %d hook shims, %s\nnext: add rules under .docs/, then run 'cinch check'\n",
+				len(hookEvents), tc.hooks)
 			if !strings.HasSuffix(stdout, want) {
 				t.Fatalf("stdout = %q, want it to end with %q", stdout, want)
 			}
 		})
 	}
+}
+
+// cinch:rule CINCH-029
+func TestCmdInitWritesOnlyHookShims(t *testing.T) {
+	t.Run("fresh init writes hook shims and no workflows directory", func(t *testing.T) {
+		root := t.TempDir()
+		initTestGitRepo(t, root)
+
+		mustCmdInit(t, root)
+
+		for _, event := range hookEvents {
+			if _, err := os.Stat(filepath.Join(root, defaultHooksPath, event)); err != nil {
+				t.Fatalf("hook shim %s missing after init: %v", event, err)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(root, defaultDocsPath, workflowsSubdir)); !os.IsNotExist(err) {
+			t.Fatalf("workflows dir stat err = %v, want not-exist", err)
+		}
+		result := checkGenerated(workingTreeRoots(root), loadTestManifest(t, root), nil)
+		if result.noOp != "" || len(result.findings) != 0 {
+			t.Fatalf("checkGenerated after init = %+v, want clean ok", result)
+		}
+	})
+
+	t.Run("existing workflow pages are left untouched", func(t *testing.T) {
+		root := initAgentsRepo(t, "paths:\n  docs: .docs\n  hooks: .githooks\n")
+		if code := CmdRender(root); code != 0 {
+			t.Fatalf("CmdRender = %d, want 0", code)
+		}
+		before := workflowSnapshot(t, root)
+
+		mustCmdInit(t, root)
+
+		after := workflowSnapshot(t, root)
+		if len(after) != len(before) {
+			t.Fatalf("workflows count after init = %d, want unchanged %d", len(after), len(before))
+		}
+		for name, content := range before {
+			if after[name] != content {
+				t.Fatalf("workflow %s changed during init", name)
+			}
+		}
+	})
+
+	t.Run("cinch render still renders workflows and hook shims", func(t *testing.T) {
+		root := initAgentsRepo(t, "paths:\n  docs: .docs\n  hooks: .githooks\n")
+		if code := CmdRender(root); code != 0 {
+			t.Fatalf("CmdRender = %d, want 0", code)
+		}
+		if _, err := os.Stat(filepath.Join(root, defaultDocsPath, workflowsSubdir, "docs-philosophy.md")); err != nil {
+			t.Fatalf("expected workflow file after render: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(root, defaultHooksPath, "pre-commit")); err != nil {
+			t.Fatalf("expected hook shim after render: %v", err)
+		}
+	})
 }
 
 func TestCmdInitRefusalPutsTheRemedyOnItsOwnLine(t *testing.T) {

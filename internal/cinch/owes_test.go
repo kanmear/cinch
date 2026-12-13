@@ -689,3 +689,68 @@ func TestCmdHookPreCommitOwes(t *testing.T) {
 		}
 	})
 }
+
+// cinch:rule CINCH-030
+func TestOwesRulesEnforceFalse(t *testing.T) {
+	setup := func(t *testing.T, manifestBody string) (string, func(args ...string)) {
+		t.Helper()
+		repoRoot := t.TempDir()
+		git := initTestGitRepo(t, repoRoot)
+		if err := os.MkdirAll(filepath.Join(repoRoot, ".docs"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(repoRoot, "src"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, repoRoot, "cinch.yml", manifestBody)
+		writeTestFile(t, filepath.Join(repoRoot, ".docs"), "rules.md", "# Rules\n\n1. **APP-001** Original text.\n")
+		writeTestFile(t, filepath.Join(repoRoot, "src"), "a_test.go", "package src\n"+owesMarker("APP-001"))
+		git("add", "-A")
+		git("commit", "-q", "-m", "seed")
+
+		writeTestFile(t, filepath.Join(repoRoot, ".docs"), "rules.md", "# Rules\n\n1. **APP-001** Changed text.\n")
+		git("add", ".docs/rules.md")
+		return repoRoot, git
+	}
+
+	t.Run("cinch owes prints nothing and exits 0", func(t *testing.T) {
+		repoRoot, _ := setup(t, "rules:\n  enforce: false\n")
+		var code int
+		stderr := captureStderr(t, func() { code = CmdOwes(repoRoot, "") })
+		if code != 0 {
+			t.Fatalf("CmdOwes = %d, want 0\nstderr: %s", code, stderr)
+		}
+		if stderr != "" {
+			t.Fatalf("stderr = %q, want nothing printed when rules.enforce is false", stderr)
+		}
+	})
+
+	t.Run("pre-commit hook prints no owes block", func(t *testing.T) {
+		repoRoot, _ := setup(t, "rules:\n  enforce: false\n")
+		var code int
+		stderr := captureStderr(t, func() { code = cmdHookPreCommit(repoRoot) })
+		if code != 0 {
+			t.Fatalf("cmdHookPreCommit = %d, want 0\nstderr: %s", code, stderr)
+		}
+		if strings.Contains(stderr, "owes") {
+			t.Fatalf("stderr = %q, want no owes block when rules.enforce is false", stderr)
+		}
+	})
+
+	t.Run("staged rules.enforce: false governs pre-commit hookOwes", func(t *testing.T) {
+		repoRoot, git := setup(t, "rules:\n  enforce: true\n")
+		writeTestFile(t, repoRoot, "cinch.yml", "rules:\n  enforce: false\n")
+		git("add", "cinch.yml")
+		// Working tree still has enforce: true (unstaged edit).
+		writeTestFile(t, repoRoot, "cinch.yml", "rules:\n  enforce: true\n")
+
+		var code int
+		stderr := captureStderr(t, func() { code = cmdHookPreCommit(repoRoot) })
+		if code != 0 {
+			t.Fatalf("cmdHookPreCommit = %d, want 0\nstderr: %s", code, stderr)
+		}
+		if strings.Contains(stderr, "owes") {
+			t.Fatalf("stderr = %q, want no owes block when staged cinch.yml sets rules.enforce: false", stderr)
+		}
+	})
+}

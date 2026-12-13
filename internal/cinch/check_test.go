@@ -480,3 +480,222 @@ func TestRunChecksOrdersFindingsLikeStatusLines(t *testing.T) {
 		t.Fatalf("findings = %q, want the links finding before the core finding", out)
 	}
 }
+
+// cinch:rule CINCH-030
+func TestRulesEnforceFalseSkipsRulesCheck(t *testing.T) {
+	setup := func(t *testing.T, manifestBody string) string {
+		t.Helper()
+		root := t.TempDir()
+		docs := filepath.Join(root, ".docs")
+		src := filepath.Join(root, "src")
+		if err := os.MkdirAll(docs, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(src, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, root, "cinch.yml", manifestBody)
+		writeTestFile(t, docs, "rules.md", "# Rules\n\n1. **APP-001** An unmarked rule.\n")
+		writeTestFile(t, src, "a.go", "package src\n"+owesMarker("NOPE-999"))
+		return root
+	}
+
+	cases := []struct {
+		name string
+		run  func(root string) int
+	}{
+		{"manual check", func(root string) int { return runChecks(workingTreeRoots(root), "", false) }},
+		{"--only rules", func(root string) int { return runChecks(workingTreeRoots(root), "", false, "rules") }},
+		{"pre-commit hook", func(root string) int { return preCommitChecks(workingTreeRoots(root)) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := setup(t, "rules:\n  enforce: false\n")
+			var code int
+			var stdout string
+			stderr := captureStderr(t, func() {
+				stdout = captureStdout(t, func() { code = tc.run(root) })
+			})
+			if code != 0 {
+				t.Fatalf("exit = %d, want 0\nstdout: %s\nstderr: %s", code, stdout, stderr)
+			}
+			if stdout != "" {
+				t.Fatalf("stdout = %q, want no findings", stdout)
+			}
+			if !strings.Contains(stderr, "rules: skip: rules.enforce is false") {
+				t.Fatalf("stderr = %q, want a rules skip naming rules.enforce", stderr)
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		name     string
+		manifest string
+	}{
+		{"unset defaults to enforced", "paths:\n  docs: .docs\n"},
+		{"explicit true enforces", "rules:\n  enforce: true\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := setup(t, tc.manifest)
+			var code int
+			stdout := captureStdout(t, func() {
+				captureStderr(t, func() { code = runChecks(workingTreeRoots(root), "", false, "rules") })
+			})
+			if code != 1 || !strings.Contains(stdout, "APP-001") || !strings.Contains(stdout, "NOPE-999") {
+				t.Fatalf("exit = %d, stdout = %q, want exit 1 with APP-001 and NOPE-999 findings", code, stdout)
+			}
+		})
+	}
+}
+
+// cinch:rule CINCH-031
+func TestExtendsAcrossChecksAndCommands(t *testing.T) {
+	t.Run("check commit and next read merged shared settings", func(t *testing.T) {
+		root := t.TempDir()
+		docs := filepath.Join(root, ".docs")
+		plans := filepath.Join(docs, "plans")
+		if err := os.MkdirAll(plans, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, root, "cinch.shared.yml", strings.Join([]string{
+			"commit:",
+			"  pattern: '^(feat|fix): .+'",
+			"plans:",
+			"  lifecycle: tasks",
+			"  gate: [make check, make test]",
+			"rules:",
+			"  enforce: false",
+			"",
+		}, "\n"))
+		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\npaths:\n  docs: .docs\n")
+		writeTestFile(t, docs, "rules.md", "# Rules\n\n1. **APP-001** Unmarked rule.\n")
+		writeTestFile(t, plans, "01-work.md", "# Work\n\n## Tasks\n\n### T1: First\n**Status:** [ ]\n")
+
+		// rules.enforce: false from shared file skips rules check.
+		var code int
+		stderr := captureStderr(t, func() {
+			captureStdout(t, func() { code = runChecks(workingTreeRoots(root), "", false, "rules") })
+		})
+		if code != 0 || !strings.Contains(stderr, "rules: skip: rules.enforce is false") {
+			t.Fatalf("rules check = %d, stderr = %q, want 0 with skip", code, stderr)
+		}
+
+		// commit.pattern from shared file gates commit-msg check.
+		badMsg := writeTestFile(t, root, "bad.txt", "wip: nope\n")
+		stdout := captureStdout(t, func() {
+			captureStderr(t, func() { code = commitMsgChecks(root, badMsg) })
+		})
+		if code != 1 || !strings.Contains(stdout, "commit.pattern") {
+			t.Fatalf("commitMsgChecks(bad) = %d, stdout = %q, want 1", code, stdout)
+		}
+		goodMsg := writeTestFile(t, root, "good.txt", "feat: works\n")
+		captureStdout(t, func() {
+			captureStderr(t, func() { code = commitMsgChecks(root, goodMsg) })
+		})
+		if code != 0 {
+			t.Fatalf("commitMsgChecks(good) = %d, want 0", code)
+		}
+
+		// cinch next reads plans.gate from shared file.
+		nextOut := captureStdout(t, func() {
+			captureStderr(t, func() { code = CmdNext(root, "01-work") })
+		})
+		if code != 0 || !strings.Contains(nextOut, "make check") || !strings.Contains(nextOut, "make test") {
+			t.Fatalf("CmdNext = %d, stdout = %q, want gate from shared file", code, nextOut)
+		}
+	})
+
+	t.Run("render init owes and hook read merged shared settings", func(t *testing.T) {
+		root := t.TempDir()
+		git := initTestGitRepo(t, root)
+		docs := filepath.Join(root, ".docs")
+		if err := os.MkdirAll(docs, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, root, "cinch.shared.yml", strings.Join([]string{
+			"paths:",
+			"  hooks: .custom-hooks",
+			"rules:",
+			"  enforce: false",
+			"",
+		}, "\n"))
+		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\npaths:\n  docs: .docs\nagents:\n  pointer: false\n")
+		writeTestFile(t, docs, "rules.md", "# Rules\n\n1. **APP-001** Unmarked rule.\n")
+		git("add", "-A")
+		git("commit", "-q", "-m", "seed")
+
+		// cinch init uses paths.hooks from shared file.
+		var code int
+		captureStdout(t, func() {
+			captureStderr(t, func() { code = CmdInit(root) })
+		})
+		if code != 0 {
+			t.Fatalf("CmdInit = %d, want 0", code)
+		}
+		if _, err := os.Stat(filepath.Join(root, ".custom-hooks", "pre-commit")); err != nil {
+			t.Fatalf("expected hook shim under shared paths.hooks (.custom-hooks): %v", err)
+		}
+
+		// cinch render uses paths.hooks from shared file.
+		captureStdout(t, func() {
+			captureStderr(t, func() { code = CmdRender(root) })
+		})
+		if code != 0 {
+			t.Fatalf("CmdRender = %d, want 0", code)
+		}
+
+		// cinch owes sees rules.enforce: false from shared file.
+		owesOut := captureStdout(t, func() {
+			captureStderr(t, func() { code = CmdOwes(root, "") })
+		})
+		if code != 0 || owesOut != "" {
+			t.Fatalf("CmdOwes = %d, stdout = %q, want 0 and empty", code, owesOut)
+		}
+
+		// pre-commit hook sees rules.enforce: false from shared file.
+		git("add", "-A")
+		captureStdout(t, func() {
+			captureStderr(t, func() { code = cmdHookPreCommit(root) })
+		})
+		if code != 0 {
+			t.Fatalf("cmdHookPreCommit = %d, want 0", code)
+		}
+	})
+
+	t.Run("missing unparsable or nested shared file fails cinch check", func(t *testing.T) {
+		cases := []struct {
+			name     string
+			shared   string
+			hasShare bool
+			manifest string
+		}{
+			{"missing", "", false, "extends: cinch.shared.yml\n"},
+			{"unparsable", "plans: [broken\n", true, "extends: cinch.shared.yml\n"},
+			{"nested extends", "extends: other.yml\n", true, "extends: cinch.shared.yml\n"},
+			{"escaping path", "", false, "extends: ../shared.yml\n"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				root := t.TempDir()
+				if err := os.MkdirAll(filepath.Join(root, ".docs"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if tc.hasShare {
+					writeTestFile(t, root, "cinch.shared.yml", tc.shared)
+				}
+				writeTestFile(t, root, "cinch.yml", tc.manifest)
+
+				var code int
+				stderr := captureStderr(t, func() {
+					code = runChecks(workingTreeRoots(root), "", false)
+				})
+				if code != 1 {
+					t.Fatalf("runChecks = %d, want 1; stderr = %q", code, stderr)
+				}
+				if !strings.Contains(stderr, "extends") {
+					t.Fatalf("stderr = %q, want error naming extends", stderr)
+				}
+			})
+		}
+	})
+}

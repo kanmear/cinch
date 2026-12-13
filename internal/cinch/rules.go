@@ -61,7 +61,15 @@ type rulesReport struct {
 // repo that no longer contains the code it governs. Unlike paths.docs/
 // paths.hooks (manifest.go's repoLocalPathKeys), these are read-only scan
 // targets, not write destinations, so leaving the repository is the point.
-const rulesRootsKey = "rules.roots"
+const (
+	rulesRootsKey   = "rules.roots"
+	rulesEnforceKey = "rules.enforce"
+)
+
+func rulesEnforced(m *manifest) bool {
+	value, ok := manifestSetting(m, rulesEnforceKey)
+	return !ok || !strings.EqualFold(value, "false")
+}
 
 func markerScanOptionsFor(m *manifest) markerScanOptions {
 	return markerScanOptions{extraRoots: m.list(rulesRootsKey), exclude: m.list(pathsExcludeKey)}

@@ -452,6 +452,14 @@ func printOwes(r owesReport, capped bool) {
 // and the block is a bonus nobody asked for on this path; `cinch owes` is
 // where a scan error surfaces.
 func hookOwes(repoRoot string, roots checkRoots, m *manifest) {
+	if roots.fsRoot != repoRoot {
+		if staged, err := loadManifestOptional(roots.fsRoot); err == nil {
+			m = staged
+		}
+	}
+	if !rulesEnforced(m) {
+		return
+	}
 	base, err := resolveOwesBase(repoRoot, m, "")
 	if err != nil {
 		return
@@ -479,6 +487,9 @@ func CmdOwes(repoRoot, baseRef string) int {
 	m, err := loadManifestOptional(repoRoot)
 	if err != nil {
 		return output.Fail("owes", err)
+	}
+	if !rulesEnforced(m) {
+		return 0
 	}
 	base, err := resolveOwesBase(repoRoot, m, baseRef)
 	if err != nil {

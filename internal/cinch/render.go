@@ -39,6 +39,7 @@ type renderFile struct {
 	body        string
 	mode        os.FileMode
 	style       fileStyle
+	optional    bool
 }
 
 func substitute(body string, vars map[string]string) (string, []string) {
@@ -116,13 +117,13 @@ func renderAll(m *manifest) ([]renderFile, error) {
 			errorLines = append(errorLines, fmt.Sprintf("%s: undefined manifest variables: %s", source, strings.Join(missing, ", ")))
 			continue
 		}
-		files = append(files, renderFile{source: source, destination: workflowsDirectory + "/" + name, body: body})
+		files = append(files, renderFile{source: source, destination: workflowsDirectory + "/" + name, body: body, optional: true})
 	}
 	if len(errorLines) > 0 {
 		return nil, fmt.Errorf("%s", strings.Join(errorLines, "\n"))
 	}
 
-	files = append(files, renderFile{source: "docs/docs-philosophy.md", destination: workflowsDirectory + "/docs-philosophy.md", body: philosophySrc})
+	files = append(files, renderFile{source: "docs/docs-philosophy.md", destination: workflowsDirectory + "/docs-philosophy.md", body: philosophySrc, optional: true})
 
 	sort.Slice(files, func(i, j int) bool { return files[i].destination < files[j].destination })
 

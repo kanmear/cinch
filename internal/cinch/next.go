@@ -274,12 +274,25 @@ func nextRules(repoRoot, docsRoot string, m *manifest, task planTask) (string, e
 	if len(ids) == 0 {
 		return "", nil
 	}
-	inventory, err := buildRulesInventory(repoRoot, docsRoot, markerScanOptionsFor(m))
-	if err != nil {
-		return "", err
+	var rules []ruleItemJSON
+	if rulesEnforced(m) {
+		inventory, err := buildRulesInventory(repoRoot, docsRoot, markerScanOptionsFor(m))
+		if err != nil {
+			return "", err
+		}
+		rules = inventory.Rules
+	} else {
+		items, err := scanRuleDocs(workingTreeRoots(repoRoot), docsRoot)
+		if err != nil {
+			return "", err
+		}
+		rules = make([]ruleItemJSON, len(items))
+		for i, item := range items {
+			rules[i] = ruleItemJSON{ID: item.id, File: item.file, Line: item.line, Text: item.text}
+		}
 	}
 	byID := map[string]ruleItemJSON{}
-	for _, rule := range inventory.Rules {
+	for _, rule := range rules {
 		if _, ok := byID[rule.ID]; !ok {
 			byID[rule.ID] = rule
 		}

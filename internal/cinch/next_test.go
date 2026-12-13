@@ -415,3 +415,49 @@ func TestNextSections(t *testing.T) {
 		})
 	}
 }
+
+// cinch:rule CINCH-030
+func TestNextRulesEnforceFalse(t *testing.T) {
+	t.Run("does not scan markers or tag rules (no test yet)", func(t *testing.T) {
+		root := nextRepo(t, map[string]string{
+			"cinch.yml":                  "rules:\n  enforce: false\n",
+			".docs/plans/voice-input.md": nextVoicePlan,
+		})
+
+		previous := scanFileMarkersFunc
+		t.Cleanup(func() { scanFileMarkersFunc = previous })
+		scanFileMarkersFunc = func(path string) (map[string][]markerLoc, error) {
+			t.Errorf("scanFileMarkersFunc called on %s when rules.enforce is false", path)
+			return nil, nil
+		}
+
+		code, stdout, stderr := runNext(t, root, "")
+		if code != 0 || stderr != "" {
+			t.Fatalf("CmdNext = %d, stderr %q, want 0 and empty stderr", code, stderr)
+		}
+		if !strings.Contains(stdout, "APP-002  Statuses move forward only.") {
+			t.Fatalf("stdout = %q, want APP-002 rule text without (no test yet)", stdout)
+		}
+		if strings.Contains(stdout, "(no test yet)") {
+			t.Fatalf("stdout = %q, want no (no test yet) tag when rules.enforce is false", stdout)
+		}
+	})
+
+	t.Run("plan without Rules field works with no rule docs", func(t *testing.T) {
+		root := t.TempDir()
+		initTestGitRepo(t, root)
+		if err := os.MkdirAll(filepath.Join(root, ".docs", "plans"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, root, "cinch.yml", "rules:\n  enforce: false\n")
+		writeTestFile(t, filepath.Join(root, ".docs", "plans"), "simple.md", nextPlanOf("[x]", "[ ]"))
+
+		code, stdout, stderr := runNext(t, root, "")
+		if code != 0 || stderr != "" {
+			t.Fatalf("CmdNext = %d, stderr %q, want 0 and empty stderr", code, stderr)
+		}
+		if !strings.Contains(stdout, "### T2: Task T2") {
+			t.Fatalf("stdout = %q, want T2 block", stdout)
+		}
+	})
+}

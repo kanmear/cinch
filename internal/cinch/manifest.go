@@ -10,12 +10,16 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const manifestPath = "cinch.yml"
+const (
+	manifestPath = "cinch.yml"
+	extendsKey   = "extends"
+)
 
 type manifest struct {
-	vars  map[string]string
-	lists map[string][]string
-	order []string
+	vars         map[string]string
+	lists        map[string][]string
+	order        []string
+	extendedPath string
 }
 
 func loadManifest(repoRoot string) (*manifest, error) {
@@ -27,7 +31,7 @@ func loadManifest(repoRoot string) (*manifest, error) {
 	if err != nil {
 		return nil, err
 	}
-	return m, m.validate(path)
+	return finalizeManifest(repoRoot, path, m)
 }
 
 func loadManifestOptional(repoRoot string) (*manifest, error) {
@@ -39,7 +43,154 @@ func loadManifestOptional(repoRoot string) (*manifest, error) {
 	if err != nil {
 		return nil, err
 	}
-	return m, m.validate(path)
+	return finalizeManifest(repoRoot, path, m)
+}
+
+func finalizeManifest(repoRoot, manifestFile string, m *manifest) (*manifest, error) {
+	extendedPath, ok, err := manifestExtendsPath(m, manifestFile)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		baseFile := filepath.Join(repoRoot, extendedPath)
+		base, err := parseManifestFile(baseFile)
+		if os.IsNotExist(err) {
+			return nil, fmt.Errorf("%s: %s: %s: not found", manifestFile, extendsKey, baseFile)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %s: %w", manifestFile, extendsKey, err)
+		}
+		if hasExtendsKey(base) {
+			return nil, fmt.Errorf("%s: %s is not allowed in an extended manifest (one level only)", baseFile, extendsKey)
+		}
+		if err := base.validate(baseFile); err != nil {
+			return nil, err
+		}
+		m = mergeManifest(base, m)
+		m.extendedPath = extendedPath
+	}
+	return m, m.validate(manifestFile)
+}
+
+func hasExtendsKey(m *manifest) bool {
+	if m == nil {
+		return false
+	}
+	if _, ok := m.vars[extendsKey]; ok {
+		return true
+	}
+	if m.hasList(extendsKey) {
+		return true
+	}
+	prefix := extendsKey + "."
+	for _, key := range m.order {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func manifestExtendsPath(m *manifest, manifestFile string) (string, bool, error) {
+	if m == nil {
+		return "", false, nil
+	}
+	if m.hasList(extendsKey) {
+		return "", false, fmt.Errorf("%s: %s must be a single relative file path", manifestFile, extendsKey)
+	}
+	prefix := extendsKey + "."
+	for _, key := range m.order {
+		if strings.HasPrefix(key, prefix) {
+			return "", false, fmt.Errorf("%s: %s must be a single relative file path", manifestFile, extendsKey)
+		}
+	}
+	value, present := m.vars[extendsKey]
+	if !present {
+		return "", false, nil
+	}
+	// filepath.IsLocal allows "https://..." on POSIX because ":" is a valid path
+	// character there, so reject URLs explicitly alongside non-local paths.
+	if value == "" || strings.Contains(value, "://") || !filepath.IsLocal(value) {
+		return "", false, fmt.Errorf("%s: %s: %q must be a relative path inside the repository", manifestFile, extendsKey, value)
+	}
+	return filepath.Clean(value), true, nil
+}
+
+func mergeManifest(base, overlay *manifest) *manifest {
+	merged := &manifest{
+		vars:  make(map[string]string, len(base.vars)+len(overlay.vars)),
+		lists: make(map[string][]string, len(base.lists)+len(overlay.lists)),
+		order: make([]string, 0, len(base.order)+len(overlay.order)),
+	}
+	seen := make(map[string]bool, len(base.order)+len(overlay.order))
+
+	for _, key := range base.order {
+		if v, ok := base.vars[key]; ok {
+			merged.vars[key] = v
+		}
+		if items, ok := base.lists[key]; ok {
+			copied := make([]string, len(items))
+			copy(copied, items)
+			merged.lists[key] = copied
+		}
+		merged.order = append(merged.order, key)
+		seen[key] = true
+	}
+
+	for _, key := range overlay.order {
+		if key == extendsKey {
+			continue
+		}
+		// A scalar or list in overlay replaces any base mapping under that key.
+		prefix := key + "."
+		for existing := range merged.vars {
+			if strings.HasPrefix(existing, prefix) {
+				delete(merged.vars, existing)
+			}
+		}
+		for existing := range merged.lists {
+			if strings.HasPrefix(existing, prefix) {
+				delete(merged.lists, existing)
+			}
+		}
+		// A nested overlay key replaces any base scalar or list at an ancestor key.
+		for index := strings.IndexByte(key, '.'); index >= 0; {
+			ancestor := key[:index]
+			delete(merged.vars, ancestor)
+			delete(merged.lists, ancestor)
+			next := strings.IndexByte(key[index+1:], '.')
+			if next < 0 {
+				break
+			}
+			index += 1 + next
+		}
+
+		if v, ok := overlay.vars[key]; ok {
+			delete(merged.lists, key)
+			merged.vars[key] = v
+		} else if items, ok := overlay.lists[key]; ok {
+			delete(merged.vars, key)
+			copied := make([]string, len(items))
+			copy(copied, items)
+			merged.lists[key] = copied
+		}
+		if !seen[key] {
+			merged.order = append(merged.order, key)
+			seen[key] = true
+		}
+	}
+
+	kept := merged.order[:0]
+	for _, key := range merged.order {
+		_, inVars := merged.vars[key]
+		_, inLists := merged.lists[key]
+		if inVars || inLists {
+			kept = append(kept, key)
+		}
+	}
+	merged.order = kept
+
+	return merged
 }
 
 func ManifestExists(repoRoot string) bool {

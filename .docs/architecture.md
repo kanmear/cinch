@@ -23,12 +23,14 @@ git-hook shims into a consumer and runs as the hook dispatcher those shims call.
 ## How checks, hooks and render fit
 
 - `cinch check` runs the checks (links, rules, index, plans, generated, commit, core, hooks) over
-  the docs root, the source tree and `cinch.yml`. `--staged` checks the index snapshot, which is what
-  the pre-commit hook uses.
+  the docs root, the source tree and `cinch.yml` (`rules.enforce: false` skips the `rules` check and
+  stops `owes` and `next` from scanning markers). `--staged` checks the index snapshot, which is
+  what the pre-commit hook uses.
 - `cinch render` writes `.docs/workflows/*` from the embedded templates and `.githooks/*` shims,
-  each stamped as generated; the `generated` check fails on a hand-edited copy. `cinch init` does a
-  first render, sets `core.hooksPath` and adds the AGENTS.md pointer; `cinch upgrade` re-renders
-  after a reinstall.
+  each stamped as generated; the `generated` check fails on a hand-edited copy or a missing hook
+  shim, and does not require `.docs/workflows/` pages when absent. `cinch init` writes the hook
+  shims, sets `core.hooksPath` and adds the AGENTS.md pointer; `cinch upgrade` re-renders after a
+  reinstall.
 - Each shim execs the installed `cinch hook <event>`. cinch runs its own checks for the event, then
   the scripts registered under `hooks.*` in `cinch.yml` (here `make check`, the squash-only test
   run, and the post-commit version bump). The pre-commit hook also prints the `owes` block, read
@@ -41,5 +43,6 @@ git-hook shims into a consumer and runs as the hook dispatcher those shims call.
 
 ## Environment
 
-No ports and no environment variables of its own. `cinch.yml` holds the repo's settings; the Makefile
-parameter block holds the binary name and `BIN_DIR`.
+No ports and no environment variables of its own. `cinch.yml` holds the repo's settings (and may
+set `extends: <path>` to inherit one repo-local shared YAML file, loaded and merged in
+`manifest.go`); the Makefile parameter block holds the binary name and `BIN_DIR`.

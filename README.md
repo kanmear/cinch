@@ -31,7 +31,7 @@ To build from source: `make build` (output in `bin/cinch`).
 In the repo you want to check:
 
 ```
-cinch init     # writes cinch.yml, renders the workflows and hook shims, sets core.hooksPath
+cinch init     # writes cinch.yml, writes the hook shims, sets core.hooksPath
 cinch check    # exit 0 clean, 1 findings, 2 usage error
 ```
 
@@ -111,10 +111,10 @@ code review and the `docs-audit-coverage` workflow.
 | check | fails when |
 |---|---|
 | `links` | a relative markdown link under the docs root doesn't resolve |
-| `rules` | a rule has no marker or ignore; a marker names an unknown rule; a rule ID appears twice. Also scans `rules.roots` if set |
+| `rules` | a rule has no marker or ignore; a marker names an unknown rule; a rule ID appears twice. Also scans `rules.roots` if set. Skipped when `rules.enforce: false` |
 | `index` | a doc outside `plans/` has no `# ` title |
 | `plans` | (opt-in) with `plans.lifecycle: enforce`, a plan's `**Status:**` line (first 15 lines) is missing or its word doesn't match its folder: `planned`/`in-progress` in `plans/` and `plans/fix/`, `complete`/`cut` in `plans/archive/`. With `tasks`, the plans in `plans/` and `plans/fix/` (never `archive/`) are read as task plans: no status line above `## Tasks`, every `###` under it is `### T<n>: <title>` with a unique ID, each task has a `**Status:**` of `[ ]`, `[?]` or `[x]` (`[?]` needs an `**Owner:**`), only the fields Status, Files, Rules, Verify, Owner, Commit, every rule ID named on a `**Rules:**` line exists, a task's `#anchor` links resolve, and no `[x]` task is still named by a rule's `test lands in <plan> T<n>` ignore |
-| `generated` | a rendered workflow or hook shim differs from what `cinch render` would write now |
+| `generated` | a hook shim is missing or differs, or a present workflow page differs from what `cinch render` would write now (missing workflow pages are not findings) |
 | `hooks` | `core.hooksPath` isn't set to `paths.hooks` |
 | `commit` | (opt-in) the commit subject doesn't match `commit.pattern`; mid squash-merge, `commit.squash.<branch>` for the current branch; mid merge, `commit.merge` (`exempt`, `reject` or a pattern); a plain commit on a `commit.protect` branch |
 | `core` | the installed cinch doesn't satisfy `require.cinch` (`init` writes a `>=` floor; `any` disables) |
@@ -128,7 +128,7 @@ an unstaged or untracked marker can't let a broken one through.
 ## Commands
 
 ```
-cinch init              set up cinch.yml, render, activate hooks
+cinch init              set up cinch.yml, write hook shims, activate hooks
 cinch check [MSGFILE]   run all checks (MSGFILE = in-progress commit message)
 cinch check --changed [--only NAMES] [MSGFILE]
                         only check unstaged files / only run the named checks
@@ -246,6 +246,11 @@ whether the markers mean anything.
 ## `cinch.yml`
 
 ```yaml
+# Optional: inherit defaults from one repo-relative YAML file (one level only,
+# no URLs or ".." escaping the repo). Maps merge key by key; a scalar or list
+# here replaces the shared one.
+#extends: cinch.shared.yml
+
 paths:
   docs: .docs            # docs root; workflows are rendered to <docs>/workflows/
   hooks: .githooks       # where hook shims go; must match core.hooksPath
@@ -255,10 +260,13 @@ paths:
   # Docs scanning (links, index, rule docs) is not affected.
   #exclude: [testdata/, internal/*_test.go]
 
-# Optional: other repos to scan for cinch:rule markers. For a docs repo that
-# sits next to the code it describes. Paths may use "..", but can't be
+# Optional: rule-marker settings. `enforce: false` skips the `rules` check in
+# every `cinch check` run and stops `owes` and `next` from scanning markers.
+# `roots` lists other repos to scan for cinch:rule markers (for a docs repo
+# that sits next to the code it describes). Paths may use "..", but can't be
 # absolute. Missing roots are skipped.
 #rules:
+#  enforce: false
 #  roots: [../backend, ../frontend]
 
 # Scripts to run at each hook event. `when` is a list of path prefixes (not

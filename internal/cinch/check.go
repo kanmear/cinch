@@ -272,12 +272,19 @@ func changedMarkdownUnder(changed map[string]bool, dir string, excludeSubdirs ..
 	return false
 }
 
+func manifestChanged(root string, m *manifest, changed map[string]bool) bool {
+	if changed[filepath.Join(root, manifestPath)] {
+		return true
+	}
+	return m != nil && m.extendedPath != "" && changed[filepath.Join(root, m.extendedPath)]
+}
+
 // generatedRelevant reports whether anything that can affect checkGenerated's
 // verdict changed: the manifest itself (its edits can invalidate every
 // destination file at once, e.g. a paths.hooks rename) or a file under one of
 // the rendered destination directories.
 func generatedRelevant(root, docsRoot string, m *manifest, changed map[string]bool) bool {
-	if changed[filepath.Join(root, manifestPath)] {
+	if manifestChanged(root, m, changed) {
 		return true
 	}
 	if changedUnder(changed, filepath.Join(docsRoot, workflowsSubdir)) {
@@ -290,8 +297,8 @@ func generatedRelevant(root, docsRoot string, m *manifest, changed map[string]bo
 // the plans folder, or the manifest, whose plans.lifecycle key may just have
 // been turned on. The manifest finding is on cinch.yml itself, so scoped keeps
 // it too.
-func plansRelevant(root, docsRoot string, changed map[string]bool) bool {
-	return changed[filepath.Join(root, manifestPath)] ||
+func plansRelevant(root, docsRoot string, m *manifest, changed map[string]bool) bool {
+	return manifestChanged(root, m, changed) ||
 		changedMarkdownUnder(changed, filepath.Join(docsRoot, "plans"))
 }
 
@@ -355,10 +362,15 @@ func runChecks(roots checkRoots, messageFile string, changed bool, only ...strin
 		"links": {relevant(changedMarkdownUnder(changedSet, docsRoot)),
 			scoped(func() checkResult { return linksCheckResult(checkLinks(roots, docsRoot)) }), true},
 		"rules": {relevant(len(changedSet) > 0),
-			scoped(func() checkResult { return rulesCheckResult(checkRules(roots, docsRoot, markerScanOptionsFor(m))) }), true},
+			scoped(func() checkResult {
+				if !rulesEnforced(m) {
+					return checkResult{noOp: rulesEnforceKey + " is false — rule-marker enforcement disabled"}
+				}
+				return rulesCheckResult(checkRules(roots, docsRoot, markerScanOptionsFor(m)))
+			}), true},
 		"index": {relevant(changedMarkdownUnder(changedSet, docsRoot, "plans")),
 			scoped(func() checkResult { return indexCheckResult(checkIndex(roots, docsRoot)) }), true},
-		"plans": {relevant(plansRelevant(roots.fsRoot, docsRoot, changedSet)),
+		"plans": {relevant(plansRelevant(roots.fsRoot, docsRoot, m, changedSet)),
 			scoped(func() checkResult { return checkPlans(roots, docsRoot, m) }), true},
 		"generated": {relevant(generatedRelevant(roots.fsRoot, docsRoot, m, changedSet)),
 			func() checkResult { return checkGenerated(roots, m, mErr) }, true},

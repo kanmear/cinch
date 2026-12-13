@@ -1,7 +1,9 @@
 ---
 rule_prefix: CINCH
 owns:
+  - internal/cinch/check.go
   - internal/cinch/checks_misc.go
+  - internal/cinch/manifest.go
   - internal/cinch/render.go
   - internal/cinch/init.go
   - internal/cinch/links.go
@@ -23,7 +25,9 @@ Behaviour cinch guarantees about itself. Each rule is bound by a
 `cinch:rule` marker on the test that enforces it; `cinch check` runs on this
 repository, so an unbound rule or a stray marker fails CI.
 
-1. **CINCH-001** A rendered file edited by hand is a `generated` finding.
+1. **CINCH-001** A rendered file edited by hand is a `generated` finding. Missing
+   workflow pages under `<docs>/workflows/` are not findings, while workflow pages
+   that are present and all hook shims are checked (a missing hook shim is a finding).
 2. **CINCH-002** A header-stamped file the current render no longer produces
    is a finding, and `cinch render` removes it.
 3. **CINCH-003** `cinch init` never overwrites a `core.hooksPath` another tool
@@ -131,3 +135,16 @@ repository, so an unbound rule or a stray marker fails CI.
     each section of the plan the task links to, and the `plans.gate`
     commands when that key is set. It reads plans the same way under either
     `plans.lifecycle` value and without the key.
+29. **CINCH-029** `cinch init` writes only the hook shims under `paths.hooks`
+    and never creates `<docs>/workflows/` pages; any workflow pages already
+    present are left untouched. `cinch render` keeps rendering workflows and
+    hook shims.
+30. **CINCH-030** With `rules.enforce: false` in `cinch.yml`, every `cinch check`
+    (manual, pre-commit, `--only`) skips the `rules` check, `cinch owes` and the
+    pre-commit `owes` block print nothing and exit 0, and `cinch next` does not
+    scan markers or tag rules `(no test yet)`. Without the key, enforcement stays on.
+31. **CINCH-031** With `extends: <path>` in `cinch.yml` (relative to the repo root
+    and inside the repository; no URLs), cinch loads that file as the base manifest
+    and overlays `cinch.yml`'s keys on top: mappings merge key by key, and a scalar
+    or list in `cinch.yml` replaces the base's. One level only (`extends` in the
+    shared file is rejected); a missing or unparsable shared file fails `cinch check`.

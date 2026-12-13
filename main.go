@@ -16,7 +16,7 @@ const helpText = `cinch — check the operational docs that govern a repository
 usage:
 
 setup
-  cinch init              scaffold a consumer (fills cinch.yml, renders, activates hooks)
+  cinch init              scaffold a consumer (fills cinch.yml, writes hook shims, activates hooks)
   cinch render            re-render workflows and hook shims from cinch.yml
   cinch upgrade           render + sync require.cinch + run checks after reinstalling cinch
 

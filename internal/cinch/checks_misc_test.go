@@ -396,11 +396,12 @@ func TestSeededDefectGeneratedHandEdited(t *testing.T) {
 	}
 }
 
-// catch-matrix: generated | caught | rendered file deleted
+// cinch:rule CINCH-001
+// catch-matrix: generated | caught | rendered hook shim deleted
 func TestSeededDefectGeneratedMissingFile(t *testing.T) {
-	root, m, files := renderedFixture(t)
-	target := files[0]
-	path := filepath.Join(root, target.destination)
+	root, m, _ := renderedFixture(t)
+	target := filepath.Join(defaultHooksPath, "pre-commit")
+	path := filepath.Join(root, target)
 
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
@@ -410,13 +411,71 @@ func TestSeededDefectGeneratedMissingFile(t *testing.T) {
 
 	ok := false
 	for _, f := range result.findings {
-		if f.file == target.destination && strings.Contains(f.message, "missing — run 'cinch render'") {
+		if f.file == target && strings.Contains(f.message, "missing — run 'cinch render'") {
 			ok = true
 		}
 	}
 	if !ok {
-		t.Fatalf("findings = %+v, want a 'missing' finding for %s", result.findings, target.destination)
+		t.Fatalf("findings = %+v, want a 'missing' finding for %s", result.findings, target)
 	}
+}
+
+// cinch:rule CINCH-001
+func TestCheckGeneratedWorkflowsOptional(t *testing.T) {
+	t.Run("missing workflows directory with hook shims present", func(t *testing.T) {
+		root, m, _ := renderedFixture(t)
+		if err := os.RemoveAll(filepath.Join(root, defaultDocsPath, workflowsSubdir)); err != nil {
+			t.Fatal(err)
+		}
+
+		result := checkGenerated(workingTreeRoots(root), m, nil)
+		if result.noOp != "" || len(result.findings) != 0 {
+			t.Fatalf("result = %+v, want ok with no findings when workflows dir is absent", result)
+		}
+	})
+
+	t.Run("missing single workflow page", func(t *testing.T) {
+		root, m, _ := renderedFixture(t)
+		if err := os.Remove(filepath.Join(root, defaultDocsPath, workflowsSubdir, "docs-philosophy.md")); err != nil {
+			t.Fatal(err)
+		}
+
+		result := checkGenerated(workingTreeRoots(root), m, nil)
+		if result.noOp != "" || len(result.findings) != 0 {
+			t.Fatalf("result = %+v, want ok with no findings when one workflow page is absent", result)
+		}
+	})
+
+	t.Run("present workflow page edited while another is missing", func(t *testing.T) {
+		root, m, _ := renderedFixture(t)
+		if err := os.Remove(filepath.Join(root, defaultDocsPath, workflowsSubdir, "docs-philosophy.md")); err != nil {
+			t.Fatal(err)
+		}
+		edited := defaultDocsPath + "/" + workflowsSubdir + "/dev-fix-bug.md"
+		original := readTestFile(t, root, edited)
+		writeTestFile(t, root, edited, original+"\nhand edit\n")
+
+		result := checkGenerated(workingTreeRoots(root), m, nil)
+		if len(result.findings) != 1 || result.findings[0].file != edited || !strings.Contains(result.findings[0].message, "does not match a fresh render") {
+			t.Fatalf("findings = %+v, want only the hand-edited finding for %s", result.findings, edited)
+		}
+	})
+
+	t.Run("missing hook shim without workflows directory", func(t *testing.T) {
+		root, m, _ := renderedFixture(t)
+		if err := os.RemoveAll(filepath.Join(root, defaultDocsPath, workflowsSubdir)); err != nil {
+			t.Fatal(err)
+		}
+		missing := defaultHooksPath + "/post-commit"
+		if err := os.Remove(filepath.Join(root, missing)); err != nil {
+			t.Fatal(err)
+		}
+
+		result := checkGenerated(workingTreeRoots(root), m, nil)
+		if len(result.findings) != 1 || result.findings[0].file != missing || !strings.Contains(result.findings[0].message, "missing — run 'cinch render'") {
+			t.Fatalf("findings = %+v, want only the missing finding for %s", result.findings, missing)
+		}
+	})
 }
 
 // cinch:rule CINCH-002

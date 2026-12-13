@@ -1,7 +1,9 @@
 package cinch
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -273,6 +275,9 @@ func checkGenerated(roots checkRoots, m *manifest, mErr error) checkResult {
 		got, err := roots.readFile(destination)
 		switch {
 		case err != nil:
+			if f.optional && errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
 			findings = append(findings, finding{
 				check: "generated", level: "error", file: f.destination, line: 1,
 				message: "missing — run 'cinch render' (or revert the edit)",
@@ -313,6 +318,13 @@ func orphanedGeneratedFiles(roots checkRoots, files []renderFile) []string {
 
 	if previousData, ok := gitutil.Show(roots.repoRoot, "HEAD:"+manifestPath); ok {
 		if previousManifest, err := parseManifestBytes(previousData, manifestPath+"@HEAD"); err == nil {
+			if extendedPath, ok, err := manifestExtendsPath(previousManifest, manifestPath+"@HEAD"); err == nil && ok {
+				if baseData, ok := gitutil.Show(roots.repoRoot, "HEAD:"+filepath.ToSlash(extendedPath)); ok {
+					if baseManifest, err := parseManifestBytes(baseData, extendedPath+"@HEAD"); err == nil {
+						previousManifest = mergeManifest(baseManifest, previousManifest)
+					}
+				}
+			}
 			renderDirectories[filepath.Join(roots.fsRoot, docsPathValue(previousManifest), workflowsSubdir)] = true
 			renderDirectories[filepath.Join(roots.fsRoot, hooksPathValue(previousManifest))] = true
 		}

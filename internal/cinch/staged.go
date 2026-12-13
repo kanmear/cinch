@@ -73,8 +73,9 @@ func newIndexSet(files []string) *indexSet {
 // symlink whose target isn't indexed: the fast path reads through it. Nothing
 // reads through symlinks on purpose, and no known consumer relies on one.
 //
-// cinch.yml is read by path, not through the index set, so an untracked one
-// would be read on the fast path; it rules that path out.
+// cinch.yml and any shared file it extends are read by path, not through the
+// index set, so an untracked copy of either would be read on the fast path;
+// either one rules that path out.
 //
 // git diff doesn't compare an assume-unchanged or skip-worktree entry
 // against the working tree, so either one rules the fast path out: the
@@ -165,14 +166,27 @@ func trackedFilesMatchIndex(repoRoot string) (bool, error) {
 	}
 }
 
-// manifestIsIndexedOrAbsent is false for a cinch.yml on disk that the commit
-// doesn't contain. git diff is clean for it, yet loadManifestOptional would
-// read it in place.
+// manifestIsIndexedOrAbsent is false when cinch.yml or the shared file it
+// extends sits on disk untracked. git diff is clean for untracked files, yet
+// loadManifestOptional reads both by path, so the fast path would read a file
+// the commit doesn't contain.
 func manifestIsIndexedOrAbsent(repoRoot string, index indexListing) bool {
-	if index.set.files[manifestPath] {
+	if !index.set.files[manifestPath] {
+		_, err := os.Stat(filepath.Join(repoRoot, manifestPath))
+		return err != nil
+	}
+	m, err := parseManifestFile(filepath.Join(repoRoot, manifestPath))
+	if err != nil {
 		return true
 	}
-	_, err := os.Stat(filepath.Join(repoRoot, manifestPath))
+	extendedPath, ok, err := manifestExtendsPath(m, manifestPath)
+	if err != nil || !ok {
+		return true
+	}
+	if index.set.files[filepath.ToSlash(extendedPath)] {
+		return true
+	}
+	_, err = os.Stat(filepath.Join(repoRoot, extendedPath))
 	return err != nil
 }
 

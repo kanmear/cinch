@@ -703,11 +703,11 @@ func TestStagedFastPathIgnoresUntrackedGeneratedLookalike(t *testing.T) {
 }
 
 // cinch:rule CINCH-006
-// catch-matrix: generated | caught | commit that leaves out a rendered file, on the fast path (CINCH-006)
+// catch-matrix: generated | caught | commit that leaves out a rendered hook shim, on the fast path (CINCH-006)
 func TestStagedFastPathCatchesRenderedFileLeftOutOfCommit(t *testing.T) {
 	root := t.TempDir()
 	git := renderedRepo(t, root)
-	rendered := filepath.Join(defaultDocsPath, workflowsSubdir, "docs-philosophy.md")
+	rendered := filepath.Join(defaultHooksPath, "pre-commit")
 	// The file stays on disk, so the working tree still looks fully rendered.
 	git("rm", "--cached", "-q", rendered)
 
@@ -719,6 +719,33 @@ func TestStagedFastPathCatchesRenderedFileLeftOutOfCommit(t *testing.T) {
 	out := captureStdout(t, func() { got = runChecks(roots, "", false, "generated") })
 	if got != 1 || !strings.Contains(out, rendered+":1: missing") {
 		t.Fatalf("staged generated = %d, output %q, want 1 and %s reported missing", got, out, rendered)
+	}
+}
+
+// cinch:rule CINCH-001
+func TestStagedGeneratedAllowsMissingWorkflows(t *testing.T) {
+	root := t.TempDir()
+	git := renderedRepo(t, root)
+	if err := os.RemoveAll(filepath.Join(root, defaultDocsPath, workflowsSubdir)); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "drop workflows")
+
+	for _, tc := range []struct {
+		name  string
+		roots func() checkRoots
+	}{
+		{"fast path", func() checkRoots { return fastPathRoots(t, root) }},
+		{"slow path", func() checkRoots { return slowPathRoots(t, root) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got int
+			out := captureStdout(t, func() { got = runChecks(tc.roots(), "", false, "generated") })
+			if got != 0 || out != "" {
+				t.Fatalf("staged generated = %d, output %q, want 0 and no findings", got, out)
+			}
+		})
 	}
 }
 
@@ -974,4 +1001,88 @@ func TestStagedChecksReadPlanStatusFromIndex(t *testing.T) {
 	if want := filepath.Join(".docs", "plans", "a.md") + ":3:"; !strings.Contains(out, want) {
 		t.Fatalf("output = %q, want a finding at %s", out, want)
 	}
+}
+
+// cinch:rule CINCH-031
+// cinch:rule CINCH-006
+func TestStagedExtendsReadsIndexAndGuardsUntracked(t *testing.T) {
+	t.Run("staged shared file wins over unstaged edit on disk", func(t *testing.T) {
+		root := t.TempDir()
+		git := stagedTestRepo(t, root)
+		writeTestFile(t, root, "cinch.shared.yml", "rules:\n  enforce: true\n")
+		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\npaths:\n  docs: .docs\n")
+		writeTestFile(t, filepath.Join(root, ".docs"), "rules.md", stagedTwoRulesDoc)
+		git("add", "cinch.shared.yml", "cinch.yml", ".docs/rules.md")
+
+		// Unstaged edit in working tree disables rules.enforce, hiding the
+		// unmarked AUTH-005 in working-tree checks, but the commit still has
+		// rules.enforce: true.
+		writeTestFile(t, root, "cinch.shared.yml", "rules:\n  enforce: false\n")
+
+		if got := runChecks(workingTreeRoots(root), "", false, "rules"); got != 0 {
+			t.Fatalf("working-tree rules = %d, want 0 (unstaged shared file disables rules)", got)
+		}
+		var code int
+		out := captureStdout(t, func() {
+			captureStderr(t, func() { code = stagedPreCommitChecks(root) })
+		})
+		if code != 1 || !strings.Contains(out, "AUTH-005") {
+			t.Fatalf("stagedPreCommitChecks = %d, stdout = %q, want 1 catching AUTH-005 from staged shared file", code, out)
+		}
+	})
+
+	t.Run("untracked shared file forces snapshot and fails staged check", func(t *testing.T) {
+		root := t.TempDir()
+		git := stagedTestRepo(t, root)
+		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\npaths:\n  docs: .docs\n")
+		git("add", "cinch.yml")
+		git("commit", "-q", "-m", "manifest extending untracked shared file")
+		// Write cinch.shared.yml only on disk (untracked).
+		writeTestFile(t, root, "cinch.shared.yml", "plans:\n  lifecycle: tasks\n")
+
+		roots, cleanup, err := stagedSnapshot(root)
+		defer cleanup()
+		if err != nil {
+			t.Fatalf("stagedSnapshot: %v", err)
+		}
+		if roots.fsRoot == root {
+			t.Fatal("fsRoot = repoRoot, want a snapshot (cinch.shared.yml is untracked on disk)")
+		}
+		var code int
+		stderr := captureStderr(t, func() { code = runChecks(roots, "", false) })
+		if code != 1 {
+			t.Fatalf("runChecks = %d, want 1 (shared file is missing from index); stderr = %q", code, stderr)
+		}
+		if strings.Contains(stderr, "cinch-staged-") {
+			t.Fatalf("stderr = %q, must not leak snapshot temp dir", stderr)
+		}
+		if !strings.Contains(stderr, "cinch.shared.yml") {
+			t.Fatalf("stderr = %q, want error naming cinch.shared.yml", stderr)
+		}
+	})
+
+	t.Run("indexed clean shared file keeps fast path", func(t *testing.T) {
+		root := t.TempDir()
+		git := stagedTestRepo(t, root)
+		writeTestFile(t, root, "cinch.shared.yml", "plans:\n  lifecycle: tasks\n")
+		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\npaths:\n  docs: .docs\n")
+		git("add", "cinch.shared.yml", "cinch.yml")
+		git("commit", "-q", "-m", "shared manifest tracked")
+
+		roots, cleanup, err := stagedSnapshot(root)
+		defer cleanup()
+		if err != nil {
+			t.Fatalf("stagedSnapshot: %v", err)
+		}
+		if roots.fsRoot != root {
+			t.Fatalf("fsRoot = %q, want fast path %q when shared file is indexed and clean", roots.fsRoot, root)
+		}
+		var code int
+		out := captureStdout(t, func() {
+			captureStderr(t, func() { code = runChecks(roots, "", false, "rules", "links", "plans") })
+		})
+		if code != 0 {
+			t.Fatalf("runChecks = %d, want 0\n%s", code, out)
+		}
+	})
 }
