@@ -143,8 +143,10 @@ repository, so an unbound rule or a stray marker fails CI.
     (manual, pre-commit, `--only`) skips the `rules` check, `cinch owes` and the
     pre-commit `owes` block print nothing and exit 0, and `cinch next` does not
     scan markers or tag rules `(no test yet)`. Without the key, enforcement stays on.
+    Any value but `true` or `false` fails `cinch check`.
 31. **CINCH-031** With `extends: <path>` in `cinch.yml` (relative to the repo root
     and inside the repository; no URLs), cinch loads that file as the base manifest
     and overlays `cinch.yml`'s keys on top: mappings merge key by key, and a scalar
-    or list in `cinch.yml` replaces the base's. One level only (`extends` in the
+    or list in `cinch.yml` replaces the base's; an empty scalar (a bare `commit:`)
+    is absent and keeps the base's. One level only (`extends` in the
     shared file is rejected); a missing or unparsable shared file fails `cinch check`.

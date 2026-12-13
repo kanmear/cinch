@@ -248,7 +248,7 @@ whether the markers mean anything.
 ```yaml
 # Optional: inherit defaults from one repo-relative YAML file (one level only,
 # no URLs or ".." escaping the repo). Maps merge key by key; a scalar or list
-# here replaces the shared one.
+# here replaces the shared one, and an empty key (a bare `commit:`) keeps it.
 #extends: cinch.shared.yml
 
 paths:
@@ -260,7 +260,7 @@ paths:
   # Docs scanning (links, index, rule docs) is not affected.
   #exclude: [testdata/, internal/*_test.go]
 
-# Optional: rule-marker settings. `enforce: false` skips the `rules` check in
+# Optional: rule-marker settings. `enforce: false` (only true or false) skips the `rules` check in
 # every `cinch check` run and stops `owes` and `next` from scanning markers.
 # `roots` lists other repos to scan for cinch:rule markers (for a docs repo
 # that sits next to the code it describes). Paths may use "..", but can't be

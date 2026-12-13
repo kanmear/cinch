@@ -213,6 +213,22 @@ func TestManifestExtendsMerge(t *testing.T) {
 		}
 	})
 
+	t.Run("empty overlay scalar is absent and keeps the base", func(t *testing.T) {
+		root := t.TempDir()
+		writeTestFile(t, root, "cinch.shared.yml", "commit:\n  pattern: '^feat: .+'\n  merge: reject\nplans:\n  lifecycle: tasks\n")
+		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\ncommit:\nplans:\n  lifecycle: ''\n")
+
+		m, err := loadManifest(root)
+		if err != nil {
+			t.Fatalf("loadManifest: %v", err)
+		}
+		for key, want := range map[string]string{"commit.pattern": "^feat: .+", "commit.merge": "reject", "plans.lifecycle": "tasks"} {
+			if got := m.vars[key]; got != want {
+				t.Errorf("vars[%q] = %q, want %q", key, got, want)
+			}
+		}
+	})
+
 	t.Run("shared file in subdirectory", func(t *testing.T) {
 		root := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(root, "config"), 0o755); err != nil {
@@ -233,7 +249,7 @@ func TestManifestExtendsMerge(t *testing.T) {
 	t.Run("scalar and mapping type replacement", func(t *testing.T) {
 		root := t.TempDir()
 		writeTestFile(t, root, "cinch.shared.yml", "commit:\n  squash:\n    main: '^merge: .+'\n  merge: reject\n")
-		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\ncommit:\n  squash: ''\n  merge:\n    custom: yes\n")
+		writeTestFile(t, root, "cinch.yml", "extends: cinch.shared.yml\ncommit:\n  squash: '^merge: .+'\n  merge:\n    custom: yes\n")
 
 		m, err := loadManifest(root)
 		if err != nil {
@@ -249,6 +265,29 @@ func TestManifestExtendsMerge(t *testing.T) {
 			t.Fatalf("commit.merge.custom = %q, want %q", got, "yes")
 		}
 	})
+}
+
+// cinch:rule CINCH-030
+func TestRulesEnforceRejectsOtherValues(t *testing.T) {
+	for _, value := range []string{"no", "off", "0", "maybe"} {
+		t.Run(value, func(t *testing.T) {
+			root := t.TempDir()
+			writeTestFile(t, root, "cinch.yml", "rules:\n  enforce: "+value+"\n")
+			_, err := loadManifest(root)
+			if err == nil || !strings.Contains(err.Error(), "rules.enforce") {
+				t.Fatalf("loadManifest error = %v, want one naming rules.enforce", err)
+			}
+		})
+	}
+	for _, value := range []string{"true", "false", "False", "''"} {
+		t.Run(value, func(t *testing.T) {
+			root := t.TempDir()
+			writeTestFile(t, root, "cinch.yml", "rules:\n  enforce: "+value+"\n")
+			if _, err := loadManifest(root); err != nil {
+				t.Fatalf("loadManifest: %v", err)
+			}
+		})
+	}
 }
 
 // cinch:rule CINCH-031

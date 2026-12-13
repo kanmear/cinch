@@ -141,6 +141,11 @@ func mergeManifest(base, overlay *manifest) *manifest {
 		if key == extendsKey {
 			continue
 		}
+		// An empty scalar (a bare `commit:`) is absent: the base keeps that key
+		// and everything under it. An explicit empty list (`[]`) still replaces.
+		if v, ok := overlay.vars[key]; ok && v == "" {
+			continue
+		}
 		// A scalar or list in overlay replaces any base mapping under that key.
 		prefix := key + "."
 		for existing := range merged.vars {
@@ -235,6 +240,11 @@ func (m *manifest) validate(manifestFile string) error {
 		if !filepath.IsLocal(value) {
 			return fmt.Errorf("%s: %s: %q must be inside the repository", manifestFile, key, value)
 		}
+	}
+	// rules.enforce is a switch: anything but true or false (or empty) would
+	// otherwise leave enforcement on without a word.
+	if value := m.vars[rulesEnforceKey]; value != "" && !strings.EqualFold(value, "true") && !strings.EqualFold(value, "false") {
+		return fmt.Errorf("%s: %s: %q must be true or false", manifestFile, rulesEnforceKey, value)
 	}
 	// rules.roots is a read-only scan target, not a write destination like
 	// paths.docs/paths.hooks above — a sibling-relative ".." entry is the
