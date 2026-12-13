@@ -126,7 +126,7 @@ CINCH-031's ignore line), `.docs/architecture.md`, `README.md`.
 See [shared settings file (`extends`)](#shared-settings-file-extends).
 
 ### T5: Cut a release for `mind_palace`
-**Status:** [?]
+**Status:** [x]
 **Files:** `VERSION` (bumped on merge).
 **Owner:** cut a release (`make ship`) with these changes so `mind_palace`'s seed can require it
 in `require.cinch` and repo cuts can begin.
