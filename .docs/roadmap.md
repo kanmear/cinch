@@ -39,10 +39,10 @@ tier three is small in isolation but compounds.
 | 32 | [Plan lifecycle](plans/archive/32-plan-lifecycle.md) ([per-repo steps](plans/archive/32-plan-lifecycle-alignment.md)) | — | **complete** — shipped in 0.15.0; every repo swept by 2026-11-19; its § 8 follow-ups are in [Deferred](#deferred) |
 | 33 | [Harness alignment](plans/archive/33-harness-alignment.md) | — | **complete** — template v2 rolled out to every repo; gaps fixed in [34](plans/archive/34-harness-template-gaps.md) |
 | 34 | [Harness-template gaps from the rollout](plans/archive/34-harness-template-gaps.md) | — | **complete** — gaps found in plan 33 Part C; decided 2026-11-18 and split into T1–T16, all done 2026-11-19; template v3 and the nine rollouts pushed |
-| 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **built** — print-only; the first of three state-derived views (`next`, `here`, `owes`); T5 (blocking or not) waits on a release and two weeks of output |
-| 36 | [`cinch next` and the task-format plan](plans/36-next.md) | — | **built** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`), and this repo runs on it; T6 waits on a release and forum's switch |
-| 37 | [harness-template on the task format](plans/37-template-next.md) | — | **planned** — the session-start hook prints what `cinch next` lists; a new repo is seeded on `tasks`; work is in `harness-template` (now `mind_palace`) |
-| 38 | mind_palace part 1 | — | **complete** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends` (CINCH-029 to 031). Part 2, retiring what the cut repos no longer use (`render`, `upgrade`, `workflow(s)`, `index`), waits until every consumer repo is cut. The plan file is deleted; git history has it |
+| 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **built** — print-only; the first of three state-derived views (`next`, `here`, `owes`); released in v0.20.0; T5 (blocking or not) waits on the owner reading limen's output |
+| 36 | `cinch next` and the task-format plan | — | **complete** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`); released in v0.20.0, and this repo, forum and limen run on it. A field, a mark or a line of `next`'s output is never renamed or removed without one release that accepts both spellings. Removing the `enforce` lifecycle moved to part 2 of row 38. The plan file is deleted; git history has it |
+| 37 | harness-template on the task format | — | **superseded** — T1 and T2 shipped, then `mind_palace` replaced the template and stopped wiring harnesses, and forum and limen dropped the session-start hook T3 asked the owner to judge. `mind_palace` seeds new repos on `tasks`. The plan file is deleted; git history has it |
+| 38 | mind_palace part 1 | — | **complete** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends` (CINCH-029 to 031). Part 2, retiring what the cut repos no longer use (`render`, `upgrade`, `workflow(s)`, `index`, and `plans.lifecycle: enforce` with `cinch plan archive`), waits until every consumer repo is cut. The plan file is deleted; git history has it |
 | 39 | Hooks git can run, and a brief without workflow orders | — | **complete** — `check` finds and `init` repairs a hook shim without its executable bit, and pre-commit runs that check by default; `cinch next` ends at the `gate` line. The plan file is deleted; git history has it |
 ## Reading order vs. build order
 
@@ -131,7 +131,7 @@ condition is ever met.
   grouping. Note that
   `05-navigability-check-class.md`'s resolution still names "eventually `cinch
   context`" as a canonical entry point; that is an aside written before this decision,
-  not a commitment. `cinch next` ([plan 36](plans/36-next.md)) is not that report
+  not a commitment. `cinch next` (row 36) is not that report
   restored: it prints only what the task marks and the rule bindings give.
 - **`cinch move-docs NEW-PATH`** — moved the docs root, rewrote `paths.docs`, and
   re-rendered as one atomic operation, so the manifest could never point at a path the

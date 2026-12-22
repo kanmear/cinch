@@ -28,7 +28,7 @@ Confirmed by the owner on 2026-12-05.
   merge-base of HEAD and the first `commit.protect` branch, so a rule edited in one commit and
   its test in the next count as one change, and a squash onto the trunk is the whole branch.
 - **Print-only.** `owes` never changes an exit code in this plan. Blocking is a later plan,
-  decided after about two weeks of output in limen and forum (T5).
+  decided after about two weeks of output in limen (T5).
 - **It replaces the impact advisory in the pre-commit hook.** One block per commit. `cinch
   impact` stays as a command.
 - **Three rules**, as written in [Rules](../rules.md): the base, when a rule is owed, advisory
@@ -133,11 +133,14 @@ scratch branch that edits a rule's text without its test shows the owed line and
 ### T5: Two weeks of output, then decide on blocking
 **Status:** [?]
 **Files:** `.docs/roadmap.md` (the next plan, or the decision not to block).
-**Owner:** cut a release; after about two weeks of output in limen and forum, decide on blocking
+**Owner:** read `owes`' output in limen since v0.20.0 and decide: advisory for good, or a plan for blocking
 
-Until a release reaches limen and forum, no consumer prints the block. After about two weeks of
-output there: how many commits printed an owed line, how many of those were real, how many were
-rewording, and whether agents acted on them. Then decide whether owed lines fail the squash, and
-what the "wording only" escape is. The code is done; this task is counting and deciding. The counts come from the hook's stderr
-(`owed` lines, and whether the commit after one touched a marker file) and go under this task.
-`cinch owes --base REF` reproduces a past commit's block.
+`owes` shipped in v0.20.0 (2026-12-07). Only limen's output counts: forum has since set
+`rules.enforce: false`, and `owes` prints nothing there (CINCH-030). From about two weeks of it:
+how many commits printed an owed line, how many of those were real, how many were rewording, and
+whether agents acted on them. Then decide whether owed lines fail the squash, and what the
+"wording only" escape is. Against blocking: any edit to a file holding the marker clears an owed
+line, whether or not it touches the rule's test. The code is done; this task is counting and
+deciding. The counts come from the hook's stderr (`owed` lines, and whether the commit after one
+touched a marker file) and go under this task. `cinch owes --base REF` reproduces a past
+commit's block.
