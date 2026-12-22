@@ -39,7 +39,7 @@ tier three is small in isolation but compounds.
 | 32 | [Plan lifecycle](plans/archive/32-plan-lifecycle.md) ([per-repo steps](plans/archive/32-plan-lifecycle-alignment.md)) | — | **complete** — shipped in 0.15.0; every repo swept by 2026-11-19; its § 8 follow-ups are in [Deferred](#deferred) |
 | 33 | [Harness alignment](plans/archive/33-harness-alignment.md) | — | **complete** — template v2 rolled out to every repo; gaps fixed in [34](plans/archive/34-harness-template-gaps.md) |
 | 34 | [Harness-template gaps from the rollout](plans/archive/34-harness-template-gaps.md) | — | **complete** — gaps found in plan 33 Part C; decided 2026-11-18 and split into T1–T16, all done 2026-11-19; template v3 and the nine rollouts pushed |
-| 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **built** — print-only; the first of three state-derived views (`next`, `here`, `owes`); released in v0.20.0; T5 (blocking or not) waits on the owner reading limen's output |
+| 35 | `cinch owes`: what a change obliges | — | **complete** — print-only (CINCH-023 to 025); the first of three state-derived views (`next`, `here`, `owes`); released in v0.20.0; stays advisory (the owner's call, 2026-12-22, on limen's output); blocking is in [Deferred](#deferred). The plan file is deleted; git history has it |
 | 36 | `cinch next` and the task-format plan | — | **complete** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`); released in v0.20.0, and this repo, forum and limen run on it. A field, a mark or a line of `next`'s output is never renamed or removed without one release that accepts both spellings. Removing the `enforce` lifecycle moved to part 2 of row 38. The plan file is deleted; git history has it |
 | 37 | harness-template on the task format | — | **superseded** — T1 and T2 shipped, then `mind_palace` replaced the template and stopped wiring harnesses, and forum and limen dropped the session-start hook T3 asked the owner to judge. `mind_palace` seeds new repos on `tasks`. The plan file is deleted; git history has it |
 | 38 | mind_palace part 1 | — | **complete** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends` (CINCH-029 to 031). Part 2, retiring what the cut repos no longer use (`render`, `upgrade`, `workflow(s)`, `index`, and `plans.lifecycle: enforce` with `cinch plan archive`), waits until every consumer repo is cut. The plan file is deleted; git history has it |
@@ -80,7 +80,7 @@ below, but binding on all ten:
 
 - No MCP server or agent-facing retrieval tool. Agents needed no tool to read docs — grep and
   a pointer sufficed. The useful agent surface is workflow-timed (item 6's pre-commit
-  advisory), not retrieval-shaped. [Plan 35](plans/35-owes.md) widens that workflow-timed
+  advisory), not retrieval-shaped. Plan 35 (`owes`) widens that workflow-timed
   surface on purpose (the owner's call, 2026-12-05): the hook's advisory becomes `owes`, and
   two more derived views may follow. Each prints only what cinch derives from bindings.
 - No more workflow prose, and no vaguer prose in the name of portability, until item 7 is
@@ -186,6 +186,7 @@ The plan file keeps the argument; the row keeps the condition.
 | Plan 10: `kind:` normative versus descriptive ([plan 10](plans/archive/10-kind-normative-vs-descriptive.md)) | A design question with placement (per rule or per doc), state space and retroactive scope all undecided; it builds on the machine surface (06) and on item 9's calibration discipline | cinch needs to check rule kinds differently |
 | Plan 28 Part B: the version bump as a hook step ([plan 28](plans/archive/28-absorb-shared-hook-scripts.md)) | The bump stays a script with its table as a case block; moving it into YAML leaves the per-repo version writers in place anyway | A consumer's bump script diverges from the shared table in a way that mis-bumps a release, or a fourth version storage format appears |
 | Plan 03's seeded-defect cases for `owns:` ([plan 03](plans/archive/03-rule-grammar-holes-and-seed-defects.md)) | Part A and the battery shipped, but the plan's forward-looking `owns:`/frontmatter class (an `owns:` path pointing at a moved or deleted file) has no case, and nothing checks for it. The other two open cases, the hollowed marker and the unreachable-but-existing link, are documented non-catches | An `owns:` path in a consumer goes dead without any finding, or a check for dead `owns:` paths is added (it then needs the battery case from day one) |
+| Plan 35: blocking a squash on an owed line (the plan file is deleted; git history has it, without the limen counts) | In limen from 2026-12-07 to 2026-12-22, 5 of 61 commits printed an owed line, all on one plan-first branch, and none of 19 squashes did, so blocking would have stopped nothing. It would also need a "wording only" escape, and any edit to a file holding the marker clears an owed line, tested or not (seen once in limen) | A rule's behavior changes on a trunk without its test, after `owes` printed the owed line on that squash |
 
 ## Open from plan 31
 
