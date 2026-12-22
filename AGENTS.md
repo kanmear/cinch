@@ -74,9 +74,7 @@ through it via `.docs/workflows/dev-execute-plan.md` (`cinch workflow dev-execut
 
 No new dependency, runtime or dev, without explicit approval (see `.docs/conventions.md`).
 
-A session does one task: the one `cinch next` prints under `build`. Implement it, run its Verify
-and the gate, set its mark (`[x]`, or `[?]` when it has an `**Owner:**` line), **leave a
-`**Commit:**` line with the proposed message and don't run `git commit` unless asked**, and stop.
-The plan has no handoff section: the next session starts from `cinch next`, and a `[?]` task
-waits for the owner. Never continue into the next task in the same session, and never start a
-task in another repo.
+A session does one task: the one `cinch next` prints under `build`. The `build` skill says who
+records its mark and `**Commit:**` line. **Don't run `git commit` unless asked.** The plan has no
+handoff section: the next session starts from `cinch next`, and a `[?]` task waits for the owner.
+Never continue into the next task in the same session, and never start a task in another repo.

@@ -160,7 +160,7 @@ const (
 )
 
 var (
-	defaultPreCommitChecks = []string{"links", "rules", "index", "plans", "generated", "core"}
+	defaultPreCommitChecks = []string{"links", "rules", "index", "plans", "generated", "core", "hooks"}
 	defaultCommitMsgChecks = []string{"commit"}
 
 	// checkLaunchOrder is both the order checks start in and the order their

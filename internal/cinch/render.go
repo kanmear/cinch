@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -172,9 +173,36 @@ func CmdRender(repoRoot string) int {
 	return 0
 }
 
+// gitCannotExecute looks at the owner's bit alone, so a shim created under a
+// umask that withholds group and other bits isn't reported or rewritten.
+// Windows has no executable bit.
+func gitCannotExecute(mode os.FileMode) bool {
+	return runtime.GOOS != "windows" && mode&0o100 == 0
+}
+
+// restoreExecutableBit is needed because os.WriteFile applies its mode only to
+// a file it creates.
+func restoreExecutableBit(repoRoot, destination string) error {
+	path := filepath.Join(repoRoot, destination)
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if !gitCannotExecute(info.Mode()) {
+		return nil
+	}
+	if err := os.Chmod(path, info.Mode()|0o111); err != nil {
+		return err
+	}
+	output.Step("made %s executable", destination)
+	return nil
+}
+
 // writeRenderedFiles reports changed when any file's bytes differ from what
 // was on disk, including files that didn't exist yet. It names only the files
 // it changed and counts the rest, so a re-render that changes nothing says so.
+// A restored executable bit is not a change: cinch upgrade raises the floor
+// only for changed content (CINCH-008).
 func writeRenderedFiles(repoRoot string, files []renderFile) (changed bool, err error) {
 	upToDate := 0
 	for _, f := range files {
@@ -193,6 +221,11 @@ func writeRenderedFiles(repoRoot string, files []renderFile) (changed bool, err 
 		}
 		if err := os.WriteFile(destination, []byte(content), mode); err != nil {
 			return changed, err
+		}
+		if f.mode&0o111 != 0 {
+			if err := restoreExecutableBit(repoRoot, f.destination); err != nil {
+				return changed, err
+			}
 		}
 		if !fileChanged {
 			upToDate++

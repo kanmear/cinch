@@ -1,6 +1,6 @@
 # 37. harness-template on the task format
 
-The work happens in `~/code/harness-template`, and its rules are in that repo's `README.md`. The
+The work happens in `harness-template` (now `mind_palace`), and its rules are in that repo's `README.md`. The
 plan lives here, like [33](archive/33-harness-alignment.md) and
 [34](archive/34-harness-template-gaps.md), because cinch is where the harness plans are kept.
 The `gate` line `cinch next` prints for this plan is cinch's own; the gate of the work is the
@@ -117,11 +117,11 @@ false with the sync and is rewritten in the same commit.
 
 ### T1: The hook prints what `cinch next` lists
 **Status:** [x]
-**Files:** in `~/code/harness-template`: `common/.claude/hooks/inject-agents.sh` (read
+**Files:** in `harness-template`: `common/.claude/hooks/inject-agents.sh` (read
 `plans.lifecycle`; the `tasks` branch; the two failure lines), `tests/hook.sh` (new, the cases
 above), `Makefile` (`check` runs it), `README.md` (the layout list, and what the hook prints
 under "Managed and seeded").
-**Verify:** `make check` in `~/code/harness-template`. Each case of `tests/hook.sh` is run once
+**Verify:** `make check` in `harness-template`. Each case of `tests/hook.sh` is run once
 against the hook as it is today and must fail there, except the three that describe today's
 listing.
 
@@ -129,14 +129,14 @@ See [the hook](#the-hook).
 
 ### T2: A new repo starts on the task format
 **Status:** [x]
-**Files:** in `~/code/harness-template`: `common/cinch.yml`, `common/AGENTS.md`,
+**Files:** in `harness-template`: `common/cinch.yml`, `common/AGENTS.md`,
 `common/.docs/conventions.md`, `common/.docs/testing.md`, `common/.docs/roadmap.md`,
 `common/.docs/manual-checks.md` (removed), `stacks/*/vars.txt` (`LAYERS` removed, `TEST_TIERS`
 without `manual`, `PRODUCTION_NOTE`), `stacks/go/conventions.md`,
 `stacks/go-cli/conventions.md`, `stacks/go-svelte/backend-conventions.md`, any `files.txt` that
 lists a removed path, `tests/apply.sh` (a fresh apply of each stack has the three `cinch.yml`
 values and no `manual-checks.md`), `README.md`, `VERSION` (4).
-**Verify:** `make check` in `~/code/harness-template`. Then in a scratch directory: apply the
+**Verify:** `make check` in `harness-template`. Then in a scratch directory: apply the
 `go-cli` stack, `git init -b main`, `cinch init`; `cinch next` prints its nothing-live line,
 `cinch check` reports `plans: ok`, and `bash .claude/hooks/inject-agents.sh` prints that same
 line between the branch and the confirmation.
@@ -145,12 +145,12 @@ See [a new repo](#a-new-repo).
 
 ### T3: The switched repos take the hook
 **Status:** [?]
-**Files:** in `~/code/cinch`, `~/code/forum` and `~/code/pugio`, each on a `chore/` branch:
+**Files:** in `~/Projects/Tools/cinch`, `~/Projects/Personal/forum` and `~/Projects/Personal/pugio`, each on a `chore/` branch:
 `.claude/hooks/inject-agents.sh` (by `make sync REPO=<repo>` from the template; in the other
 managed files it changes only the version stamp line, 3 to 4; `.harness` keeps the version the
 repo was seeded at), `AGENTS.md` (the session-start sentence says what the hook prints now).
 **Verify:** in each of the three: `bash .claude/hooks/inject-agents.sh` prints the first paragraph
-of that repo's `cinch next`, and `cinch check` is green. In `~/code/limen`, read-only and without
+of that repo's `cinch next`, and `cinch check` is green. In `~/Projects/Personal/limen`, read-only and without
 syncing: the template's hook run there prints the same listing as limen's own copy.
 **Owner:** start a fresh session in forum and one in limen and read the orientation block: is it
 what a session should see first?

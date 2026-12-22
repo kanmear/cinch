@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -112,6 +113,50 @@ func TestPreCommitChecksHonorsManifestOverride(t *testing.T) {
 
 	if got := preCommitChecks(workingTreeRoots(root)); got != 0 {
 		t.Fatalf("preCommitChecks = %d, want 0 (links excluded from the configured baseline)", got)
+	}
+}
+
+// TestPreCommitChecksReportsShimGitCannotExecute pins that the default list
+// includes the hooks check. The executable cases use the same fixture, so only
+// the missing bit can fail the run.
+func TestPreCommitChecksReportsShimGitCannotExecute(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("windows has no executable bit")
+	}
+	cases := []struct {
+		name      string
+		hooksPath string
+		mode      os.FileMode
+		want      int
+	}{
+		{name: "commit-msg without its executable bit", hooksPath: ".githooks", mode: 0o644, want: 1},
+		{name: "commit-msg executable", hooksPath: ".githooks", mode: 0o755},
+		{name: "core.hooksPath unset", mode: 0o644},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			git := initTestGitRepo(t, root)
+			writeTestFile(t, root, "cinch.yml", "paths:\n  hooks: .githooks\n")
+			if tc.hooksPath != "" {
+				git("config", "core.hooksPath", tc.hooksPath)
+			}
+			if code := CmdRender(root); code != 0 {
+				t.Fatalf("CmdRender = %d, want 0", code)
+			}
+			if err := os.Chmod(filepath.Join(root, ".githooks", "commit-msg"), tc.mode); err != nil {
+				t.Fatal(err)
+			}
+
+			var got int
+			stdout := captureStdout(t, func() {
+				got = preCommitChecks(workingTreeRoots(root))
+			})
+			// cinch:rule CINCH-032
+			if got != tc.want || strings.Contains(stdout, "commit-msg") != (tc.want != 0) {
+				t.Fatalf("preCommitChecks = %d, want %d, naming commit-msg only on failure; stdout:\n%s", got, tc.want, stdout)
+			}
+		})
 	}
 }
 

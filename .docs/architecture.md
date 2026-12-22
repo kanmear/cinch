@@ -31,6 +31,9 @@ git-hook shims into a consumer and runs as the hook dispatcher those shims call.
   shim, and does not require `.docs/workflows/` pages when absent. `cinch init` writes the hook
   shims, sets `core.hooksPath` and adds the AGENTS.md pointer; `cinch upgrade` re-renders after a
   reinstall.
+- Git skips a shim without its executable bit, so while `core.hooksPath` names `paths.hooks` the
+  `hooks` check fails on one, and writing the shims restores the bit (not on Windows). The
+  pre-commit hook runs that check by default, but can't report its own shim: git never starts it.
 - Each shim execs the installed `cinch hook <event>`. cinch runs its own checks for the event, then
   the scripts registered under `hooks.*` in `cinch.yml` (here `make check`, the squash-only test
   run, and the post-commit version bump). The pre-commit hook also prints the `owes` block, read

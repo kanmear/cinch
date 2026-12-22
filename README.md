@@ -115,7 +115,7 @@ code review and the `docs-audit-coverage` workflow.
 | `index` | a doc outside `plans/` has no `# ` title |
 | `plans` | (opt-in) with `plans.lifecycle: enforce`, a plan's `**Status:**` line (first 15 lines) is missing or its word doesn't match its folder: `planned`/`in-progress` in `plans/` and `plans/fix/`, `complete`/`cut` in `plans/archive/`. With `tasks`, the plans in `plans/` and `plans/fix/` (never `archive/`) are read as task plans: no status line above `## Tasks`, every `###` under it is `### T<n>: <title>` with a unique ID, each task has a `**Status:**` of `[ ]`, `[?]` or `[x]` (`[?]` needs an `**Owner:**`), only the fields Status, Files, Rules, Verify, Owner, Commit, every rule ID named on a `**Rules:**` line exists, a task's `#anchor` links resolve, and no `[x]` task is still named by a rule's `test lands in <plan> T<n>` ignore |
 | `generated` | a hook shim is missing or differs, or a present workflow page differs from what `cinch render` would write now (missing workflow pages are not findings) |
-| `hooks` | `core.hooksPath` isn't set to `paths.hooks` |
+| `hooks` | a hook shim isn't executable while `core.hooksPath` names `paths.hooks`, so git would skip it (`cinch init` restores the bit). An unset or different `core.hooksPath` is a skip; Windows is exempt |
 | `commit` | (opt-in) the commit subject doesn't match `commit.pattern`; mid squash-merge, `commit.squash.<branch>` for the current branch; mid merge, `commit.merge` (`exempt`, `reject` or a pattern); a plain commit on a `commit.protect` branch |
 | `core` | the installed cinch doesn't satisfy `require.cinch` (`init` writes a `>=` floor; `any` disables) |
 
@@ -197,11 +197,10 @@ A few notes:
   line, the sections of the plan it links with `#anchor` (GitHub's heading
   slugs), the text and `path:line` of each rule on its `**Rules:**` line (`(no
   test yet)` for a rule with an ignore and no marker, `not found in any rule doc`
-  for an unknown ID), the `plans.gate` commands and a last line naming the steps
-  of one unit. A named `planned` plan prints its first task. A `NAME` that is no
-  live plan is a usage error naming the live plans. It exits 0 unless the scan
-  fails, reads plans the same way whatever `plans.lifecycle` says, and changes no
-  file.
+  for an unknown ID) and the `plans.gate` commands. A named `planned` plan prints
+  its first task. A `NAME` that is no live plan is a usage error naming the live
+  plans. It exits 0 unless the scan fails, reads plans the same way whatever
+  `plans.lifecycle` says, and changes no file.
 - **`index --links-to` / `--links-from`**: reuses the link check's path
   resolution, so it knows which of several `architecture.md` files a given
   `../architecture.md` refers to, which grep can't. A bare basename matches
@@ -275,7 +274,7 @@ paths:
 # message file as $1.
 #
 # pre-commit-checks / commit-msg-checks change which checks the hooks run.
-# Defaults: pre-commit [links, rules, index, plans, generated, core],
+# Defaults: pre-commit [links, rules, index, plans, generated, core, hooks],
 # commit-msg [commit]. An empty list (`[]`) turns that hook's built-in checks
 # off; leaving the key out keeps the defaults.
 hooks:

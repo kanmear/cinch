@@ -19,8 +19,6 @@ const nextRulesDoc = `# Rules
 
 const nextGateManifest = "plans:\n  gate: [make check, make test]\n"
 
-const nextThenLineWant = "then    build this task only · run the gate · set the mark · leave a Commit line · stop"
-
 const nextVoicePlan = `# Voice input
 
 The why.
@@ -125,7 +123,6 @@ func TestCmdNext(t *testing.T) {
 			"         .docs/rules.md:5",
 			"",
 			"gate    make check · make test",
-			nextThenLineWant,
 		)
 		// cinch:rule CINCH-028
 		if code != 0 || stdout != want || stderr != "" {
@@ -137,8 +134,8 @@ func TestCmdNext(t *testing.T) {
 		root := nextRepo(t, map[string]string{".docs/plans/voice-input.md": nextVoicePlan})
 		code, stdout, _ := runNext(t, root, "")
 		// cinch:rule CINCH-028
-		if code != 0 || strings.Contains(stdout, "\ngate ") || !strings.HasSuffix(stdout, "\n\n"+nextThenLineWant+"\n") {
-			t.Fatalf("CmdNext = %d, want no gate line and the then line last; stdout:\n%s", code, stdout)
+		if code != 0 || strings.Contains(stdout, "\ngate ") || !strings.HasSuffix(stdout, "\n         .docs/rules.md:5\n") {
+			t.Fatalf("CmdNext = %d, want no gate line and the last rule entry last; stdout:\n%s", code, stdout)
 		}
 	})
 
@@ -171,7 +168,7 @@ func TestCmdNext(t *testing.T) {
 		}
 
 		code, named, _ := runNext(t, root, "b-plan")
-		wantNamed := want + "\n### T2: Task T2\n\n" + nextThenLineWant + "\n"
+		wantNamed := want + "\n### T2: Task T2\n"
 		// cinch:rule CINCH-028
 		if code != 0 || named != wantNamed {
 			t.Fatalf("CmdNext b-plan = %d\nstdout:\n%s\nwant:\n%s", code, named, wantNamed)
@@ -197,7 +194,7 @@ func TestCmdNext(t *testing.T) {
 		code, stdout, _ := runNext(t, root, "doctor")
 		// cinch:rule CINCH-028
 		if code != 0 || !strings.HasPrefix(stdout, "doctor   planned       0 of 3 done\nother    in progress   1 of 2 done\nbuild   T2  Task T2\n\n### T1: Task T1\n") ||
-			strings.Contains(stdout, "### T2") || !strings.HasSuffix(stdout, nextThenLineWant+"\n") {
+			strings.Contains(stdout, "### T2") || !strings.HasSuffix(stdout, "\n### T1: Task T1\n") {
 			t.Fatalf("CmdNext doctor = %d, want doctor's T1 block after the list; stdout:\n%s", code, stdout)
 		}
 		_, unnamed, _ := runNext(t, root, "")
@@ -286,7 +283,7 @@ func TestCmdNext(t *testing.T) {
 			root := nextRepo(t, map[string]string{".docs/plans/p.md": plan})
 			code, stdout, _ := runNext(t, root, "")
 			// cinch:rule CINCH-028
-			if code != 0 || strings.Contains(stdout, "APP-") || !strings.Contains(stdout, "\n\n"+nextThenLineWant+"\n") {
+			if code != 0 || strings.Contains(stdout, "APP-") || !strings.HasSuffix(stdout, "\n\n### T2: Task T2\n"+rules) {
 				t.Fatalf("CmdNext with Rules %q = %d; stdout:\n%s", rules, code, stdout)
 			}
 		}

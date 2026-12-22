@@ -150,3 +150,6 @@ repository, so an unbound rule or a stray marker fails CI.
     or list in `cinch.yml` replaces the base's; an empty scalar (a bare `commit:`)
     is absent and keeps the base's. One level only (`extends` in the
     shared file is rejected); a missing or unparsable shared file fails `cinch check`.
+32. **CINCH-032** While `core.hooksPath` names cinch's hooks directory, a hook
+    shim git can't execute is a `hooks` finding, and `cinch init` restores its
+    executable bit. Windows is exempt.

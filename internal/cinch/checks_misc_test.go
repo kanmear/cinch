@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -127,6 +128,62 @@ func TestCheckHooksDefaultPath(t *testing.T) {
 	res := checkHooksTest(t, root)
 	if res.noOp != "" || len(res.findings) != 0 {
 		t.Fatalf("checkHooks = %+v, want clean result using default paths.hooks", res)
+	}
+}
+
+// cinch:rule CINCH-032
+// catch-matrix: hooks | caught | hook shim without its executable bit
+func TestCheckHooksShimNotExecutable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("windows has no executable bit")
+	}
+	cases := []struct {
+		name      string
+		hooksPath string
+		mode      os.FileMode
+		missing   bool
+		want      bool
+	}{
+		{name: "no executable bit", hooksPath: ".githooks", mode: 0o644, want: true},
+		{name: "executable by others but not the owner", hooksPath: ".githooks", mode: 0o655, want: true},
+		{name: "executable by the owner only", hooksPath: ".githooks", mode: 0o700},
+		{name: "missing shim is left to generated", hooksPath: ".githooks", missing: true},
+		{name: "core.hooksPath unset is still a skip", mode: 0o644},
+		{name: "another core.hooksPath is still a skip", hooksPath: "other-hooks", mode: 0o644},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			git := gitTestHelper(t, root)
+			git("init", "-q")
+			writeTestFile(t, root, "cinch.yml", "paths:\n  hooks: .githooks\n")
+			if tc.hooksPath != "" {
+				git("config", "core.hooksPath", tc.hooksPath)
+			}
+			if code := CmdRender(root); code != 0 {
+				t.Fatalf("CmdRender = %d, want 0", code)
+			}
+			shim := filepath.Join(root, ".githooks", "pre-commit")
+			if tc.missing {
+				if err := os.Remove(shim); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := os.Chmod(shim, tc.mode); err != nil {
+				t.Fatal(err)
+			}
+
+			got := checkHooksTest(t, root).findings
+			if !tc.want {
+				if len(got) != 0 {
+					t.Fatalf("findings = %+v, want none", got)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].check != "hooks" || got[0].level != "error" ||
+				got[0].file != ".githooks/pre-commit" || !strings.Contains(got[0].message, "'cinch init'") {
+				t.Fatalf("findings = %+v, want one hooks error on .githooks/pre-commit naming 'cinch init'", got)
+			}
+		})
 	}
 }
 

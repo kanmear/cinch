@@ -39,7 +39,7 @@ hooks:
   # The built-in checks `cinch check` runs first on every commit. generated is left out
   # locally: the shims exec the installed cinch, whose embedded templates can lag the source
   # being edited. CI runs the full set from source.
-  pre-commit-checks: [links, rules, index, plans, core]
+  pre-commit-checks: [links, rules, index, plans, core, hooks]
   # Then these entries. `when` is an OR gate over path prefixes; leave it out to run on every
   # commit. Keep them to make targets so TOOL-001 holds.
   pre-commit:

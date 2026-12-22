@@ -17,9 +17,7 @@ const (
 	plansGateKey   = "plans.gate"
 	planOwnerField = "Owner"
 	planRulesField = "Rules"
-
-	nextThenLine = "then    build this task only · run the gate · set the mark · leave a Commit line · stop"
-	nextFixDir   = "fix"
+	nextFixDir     = "fix"
 )
 
 var (
@@ -239,9 +237,7 @@ func nextBlock(repoRoot, docsRoot string, m *manifest, plan livePlan) (string, e
 		parts = append(parts, rules)
 	}
 	if gate := m.list(plansGateKey); len(gate) > 0 {
-		parts = append(parts, "gate    "+strings.Join(gate, " · ")+"\n"+nextThenLine)
-	} else {
-		parts = append(parts, nextThenLine)
+		parts = append(parts, "gate    "+strings.Join(gate, " · "))
 	}
 	return strings.Join(parts, "\n\n") + "\n", nil
 }

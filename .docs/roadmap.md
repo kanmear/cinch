@@ -4,7 +4,7 @@ Source: the combined roadmap (external field-report audit of cinch @ `194572b`, 
 findings F1–F12, plus an A/B benchmark and layer ablation — 84+ agent runs measuring
 `.agent/`-style corpora against a control on a real consumer, `project_deltadocs`).
 Published artifact: `Cinch Build Order` (https://claude.ai/code/artifact/481a31ab-987e-4b3d-8c73-ad6eaab4023a).
-Underlying data and reasoning: `~/code/cinch_bench/FINDINGS.md` and `~/code/cinch_bench/report.html`.
+Underlying data and reasoning: `~/Projects/Tools/cinch_bench/FINDINGS.md` and `~/Projects/Tools/cinch_bench/report.html`.
 
 Each numbered file below is one build-order item, expanded into something someone could pick
 up and implement without re-deriving the "why" — current behavior with file:line references
@@ -41,8 +41,9 @@ tier three is small in isolation but compounds.
 | 34 | [Harness-template gaps from the rollout](plans/archive/34-harness-template-gaps.md) | — | **complete** — gaps found in plan 33 Part C; decided 2026-11-18 and split into T1–T16, all done 2026-11-19; template v3 and the nine rollouts pushed |
 | 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **built** — print-only; the first of three state-derived views (`next`, `here`, `owes`); T5 (blocking or not) waits on a release and two weeks of output |
 | 36 | [`cinch next` and the task-format plan](plans/36-next.md) | — | **built** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`), and this repo runs on it; T6 waits on a release and forum's switch |
-| 37 | [harness-template on the task format](plans/37-template-next.md) | — | **planned** — the session-start hook prints what `cinch next` lists; a new repo is seeded on `tasks`; work is in `~/code/harness-template` |
+| 37 | [harness-template on the task format](plans/37-template-next.md) | — | **planned** — the session-start hook prints what `cinch next` lists; a new repo is seeded on `tasks`; work is in `harness-template` (now `mind_palace`) |
 | 38 | [mind_palace part 1](plans/38-mind-palace-part-1.md) | — | **in progress** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends`; T4 (`extends`) and T5 (release) remain |
+| 39 | Hooks git can run, and a brief without workflow orders | — | **complete** — `check` finds and `init` repairs a hook shim without its executable bit, and pre-commit runs that check by default; `cinch next` ends at the `gate` line. The plan file is deleted; git history has it |
 ## Reading order vs. build order
 
 Read 1→10 once for the full argument; *build* in the tier order, since each tier is a

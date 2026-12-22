@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -134,6 +135,114 @@ func TestCmdInitNormalizesAbsoluteEquivalentHooksPath(t *testing.T) {
 	got := gitConfigGet(t, root, "core.hooksPath")
 	if got != ".githooks" {
 		t.Fatalf("core.hooksPath = %q, want normalized to %q", got, ".githooks")
+	}
+}
+
+// cinch:rule CINCH-032
+func TestCmdInitRestoresExecutableBit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("windows has no executable bit")
+	}
+	cases := []struct {
+		name  string
+		stale bool
+	}{
+		{name: "current content"},
+		{name: "stale content", stale: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+			t.Setenv("GIT_CONFIG_SYSTEM", os.DevNull)
+			root := t.TempDir()
+			git := gitTestHelper(t, root)
+			git("init", "-q")
+			writeTestFile(t, root, "cinch.yml", "paths:\n  hooks: .githooks\n")
+			if code := CmdInit(root); code != 0 {
+				t.Fatalf("CmdInit = %d, want 0", code)
+			}
+			shim := filepath.Join(root, ".githooks", "pre-commit")
+			rendered := readTestFile(t, root, ".githooks/pre-commit")
+			if tc.stale {
+				writeTestFile(t, filepath.Join(root, ".githooks"), "pre-commit", "#!/bin/sh\nexit 1\n")
+			}
+			if err := os.Chmod(shim, 0o640); err != nil {
+				t.Fatal(err)
+			}
+
+			var code int
+			var stdout, stderr string
+			stdout = captureStdout(t, func() {
+				stderr = captureStderr(t, func() { code = CmdInit(root) })
+			})
+			// A stand-in cinch first on PATH records that git started the shim.
+			bin := t.TempDir()
+			started := filepath.Join(bin, "started")
+			if err := os.WriteFile(filepath.Join(bin, "cinch"), []byte("#!/bin/sh\necho \"$@\" > \""+started+"\"\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			gitTestHelper(t, root, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))("hook", "run", "pre-commit")
+			got, err := os.ReadFile(started)
+			if err != nil || strings.TrimSpace(string(got)) != "hook pre-commit" {
+				t.Fatalf("stand-in cinch got %q, err = %v, want %q", got, err, "hook pre-commit")
+			}
+
+			if code != 0 || !strings.Contains(stdout, "made .githooks/pre-commit executable") || strings.Contains(stdout, "made .githooks/commit-msg executable") {
+				t.Fatalf("CmdInit = %d, stdout = %q, stderr = %q, want the pre-commit repair alone announced", code, stdout, stderr)
+			}
+			info, err := os.Stat(shim)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := info.Mode().Perm(), os.FileMode(0o751); got != want {
+				t.Fatalf("mode = %o, want %o", got, want)
+			}
+			if got := readTestFile(t, root, ".githooks/pre-commit"); got != rendered {
+				t.Fatalf("shim = %q, want %q", got, rendered)
+			}
+		})
+	}
+}
+
+// cinch:rule CINCH-032
+// cinch:rule CINCH-008
+func TestCmdUpgradeRepairedBitIsNotAChangedRender(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("windows has no executable bit")
+	}
+	withVersion(t, "1.2.4")
+	withReleaseCheckDisabled(t)
+	root := t.TempDir()
+	writeTestFile(t, root, "cinch.yml", "require:\n  cinch: '>=1.0.0'\n")
+	if code := CmdRender(root); code != 0 {
+		t.Fatalf("CmdRender = %d, want 0", code)
+	}
+	shim := filepath.Join(root, defaultHooksPath, "pre-commit")
+	if err := os.Chmod(shim, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if code := CmdUpgrade(root); code != 0 {
+		t.Fatalf("CmdUpgrade = %d, want 0", code)
+	}
+
+	info, err := os.Stat(shim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := info.Mode().Perm(), os.FileMode(0o755); got != want {
+		t.Fatalf("mode = %o, want %o", got, want)
+	}
+	if got, ok := manifestSetting(loadTestManifest(t, root), requireCinchKey); !ok || got != ">=1.0.0" {
+		t.Fatalf("require.cinch = %q, ok=%v, want unchanged >=1.0.0", got, ok)
+	}
+
+	if err := os.Chmod(shim, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := writeRenderedFiles(root, buildHookShims(defaultHooksPath))
+	if err != nil || changed {
+		t.Fatalf("writeRenderedFiles = %v, %v, want unchanged", changed, err)
 	}
 }
 

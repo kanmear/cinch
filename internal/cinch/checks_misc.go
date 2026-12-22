@@ -34,7 +34,22 @@ func checkHooks(repoRoot string, m *manifest, mErr error) checkResult {
 	if !sameHooksDirectory(repoRoot, got, want) {
 		return checkResult{noOp: fmt.Sprintf("git core.hooksPath is %q, expected %q (paths.hooks) — hooks are not active; run 'cinch init' or 'git config core.hooksPath %s'", got, want, want)}
 	}
-	return checkResult{}
+
+	// The working tree even under --staged: that file, not the index entry, is
+	// what git runs.
+	var findings []finding
+	for _, shim := range buildHookShims(want) {
+		info, err := os.Stat(filepath.Join(repoRoot, shim.destination))
+		// A missing or unreadable shim is the generated check's finding.
+		if err != nil || !gitCannotExecute(info.Mode()) {
+			continue
+		}
+		findings = append(findings, finding{
+			check: "hooks", level: "error", file: shim.destination, line: 1,
+			message: "not executable, so git skips this hook — run 'cinch init'",
+		})
+	}
+	return checkResult{findings: findings}
 }
 
 // sameHooksDirectory reports whether two core.hooksPath spellings name the
