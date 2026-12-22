@@ -42,7 +42,7 @@ tier three is small in isolation but compounds.
 | 35 | `cinch owes`: what a change obliges | — | **complete** — print-only (CINCH-023 to 025); the first of three state-derived views (`next`, `here`, `owes`); released in v0.20.0; stays advisory (the owner's call, 2026-12-22, on limen's output); blocking is in [Deferred](#deferred). The plan file is deleted; git history has it |
 | 36 | `cinch next` and the task-format plan | — | **complete** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`); released in v0.20.0, and this repo, forum and limen run on it. A field, a mark or a line of `next`'s output is never renamed or removed without one release that accepts both spellings. Removing the `enforce` lifecycle moved to part 2 of row 38. The plan file is deleted; git history has it |
 | 37 | harness-template on the task format | — | **superseded** — T1 and T2 shipped, then `mind_palace` replaced the template and stopped wiring harnesses, and forum and limen dropped the session-start hook T3 asked the owner to judge. `mind_palace` seeds new repos on `tasks`. The plan file is deleted; git history has it |
-| 38 | mind_palace part 1 | — | **complete** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends` (CINCH-029 to 031). Part 2, retiring what the cut repos no longer use (`render`, `upgrade`, `workflow(s)`, `index`, and `plans.lifecycle: enforce` with `cinch plan archive`), waits until every consumer repo is cut. The plan file is deleted; git history has it |
+| 38 | mind_palace part 1 | — | **complete** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends` (CINCH-029 to 031). Part 2, retiring what the cut repos no longer use (`render`, `upgrade`, `workflow(s)`, `index`, and `plans.lifecycle: enforce` with `cinch plan archive`), waits until every consumer repo is cut (forum, limen and this repo are). The plan file is deleted; git history has it |
 | 39 | Hooks git can run, and a brief without workflow orders | — | **complete** — `check` finds and `init` repairs a hook shim without its executable bit, and pre-commit runs that check by default; `cinch next` ends at the `gate` line. The plan file is deleted; git history has it |
 ## Reading order vs. build order
 
@@ -96,17 +96,19 @@ below, but binding on all ten:
 - **One docs root; no `.conventions/` (decided 2026-11-17).** Splitting `.docs/` into business
   and architecture docs plus a `.conventions/` root for conventions and workflows was
   considered and rejected:
-  - Every check runs over the one `paths.docs` root, and convention docs hold rules too
-    (TOOL-001, GIT-001). A second root would change nothing about what gets caught.
+  - Every check runs over the one `paths.docs` root, and convention docs can hold rules
+    too. A second root would change nothing about what gets caught.
   - Docs are grouped by area, not by kind. forum's `backend/` holds `architecture.md` and
     `conventions.md`, with about 20 links between the two kinds in both directions.
-  - Where a file came from is already marked on the file: rendered (`workflows/` plus a
-    header stamp), seeded (`harness-template vN`) or repo-written.
+  - Where a file came from is already marked on the file: rendered (a header stamp), synced
+    (`.docs/defaults/`, from `mind_palace`) or repo-written.
   - `roadmap.md` and `manual-checks.md` fall on neither side.
 
   Reopen if conventions start being shared live (a submodule or a synced directory), which is
   plan 30's reopen condition, or if cinch needs to check the kinds differently
-  ([plan 10](plans/archive/10-kind-normative-vs-descriptive.md), `kind:`).
+  ([plan 10](plans/archive/10-kind-normative-vs-descriptive.md), `kind:`). The first condition was
+  met on 2026-12-22, when `mind_palace` began syncing `.docs/defaults/` here; the decision holds,
+  because the synced files sit inside the one docs root and are checked like the rest.
 
 ## Cut, and why
 

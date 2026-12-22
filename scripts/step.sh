@@ -1,5 +1,4 @@
 #!/bin/sh
-# harness-template v4
 # Runs one step of a make target quietly: the command's output goes to a log
 # file and the terminal gets a single ✓/✗ line with the elapsed time.
 #

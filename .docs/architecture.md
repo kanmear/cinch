@@ -1,5 +1,4 @@
 # Architecture
-<!-- harness-template v2 -->
 
 ## System Overview
 
@@ -16,8 +15,8 @@ git-hook shims into a consumer and runs as the hook dispatcher those shims call.
 | Mechanism | `internal/gitutil`, `internal/mdscan`, `internal/semver`, `internal/concurrency`, `internal/output` | pure, silent helpers with no dependency on `cinch`'s types (`output` is terminal formatting and error printing) |
 | Release | `.goreleaser.yml`, `.github/workflows/` | goreleaser builds static binaries when a `v<version>` tag is pushed; `test.yml` runs build, vet, tests and `go run . check` |
 
-`internal/cinch` is consumed only by `main.go`; the package-boundary rule is in
-[Conventions](conventions.md#package-boundaries). What cinch guarantees about itself is in
+`internal/cinch` is consumed only by `main.go`; the package-boundary rule is under
+[Package boundaries](#package-boundaries). What cinch guarantees about itself is in
 [Rules](rules.md) (`CINCH-001` and on), each bound to a test.
 
 ## How checks, hooks and render fit
@@ -43,6 +42,45 @@ git-hook shims into a consumer and runs as the hook dispatcher those shims call.
 - cinch checks itself: this repo's `cinch.yml` and `.docs/` are the proof, and `go run . check` runs
   them from source in CI. The hooks run the installed binary, so `make install-bin` after changing
   checks or templates.
+
+## Package boundaries
+
+A file belongs in `internal/cinch` if it implements a command, a check, or any other behavior a `cinch`
+user can observe. It belongs in its own sibling package under `internal/` if it is pure, silent
+mechanism: no dependency on `cinch`'s domain types (`finding`, `checkResult`, `manifest`, `ruleItem`,
+...) and no use of `internal/output`. That second condition is why `selfupdate.go` stays in `cinch`: it
+shells out and hits the network, but it drives an interactive confirmation through `internal/output`.
+
+`main.go` reaches the features only through `internal/cinch` and prints through `internal/output`; it
+never imports the mechanism packages. `cinch.IsGitRepo` is a thin delegator to `gitutil.IsRepo` for that
+reason. Sibling packages drop the redundant prefix (`gitutil.IsRepo`, not `gitutil.IsGitRepo`).
+
+## Code conventions
+
+On top of `.docs/defaults/stack.md`:
+
+- **Exports.** `internal/cinch` exports only what `main.go` uses: the `CmdX` functions and a few helpers.
+  An unexported type keeps unexported fields even when the concept feels public (`finding`,
+  `checkResult`, `manifest`).
+- **Field order.** Classification or identity first, then location (`file`, `line`), then payload, then
+  optional flags: `finding{check, level, file, line, message}`.
+- **`checkX` functions** are the entry point for one check. One returns `checkResult` directly, or its
+  own `xReport` that a sibling `xCheckResult` converts when it reports extra counts (`checkLinks`,
+  `checkRules`). Don't reuse "check" or a check's name for something else: `preCommitChecks` and
+  `commitMsgChecks` are named so because `hooksCheck*` would collide with `checkHooks`.
+- **Names match the established word** for a concept (`message`, `path`, `pattern`, `result`, `report`,
+  `directory`): `messageFile`, not `msgFile`. `repo` is accepted git vocabulary.
+- **Errors in findings.** `%w` when returning an `error` a caller may unwrap; `err.Error()` or `%s` when
+  embedding into a display string such as `finding.message`. `fmt.Sprintf` over `+` once more than one
+  value is interpolated.
+- **Regexps.** Package-level `regexp.MustCompile` for a fixed pattern; `regexp.Compile` inside the
+  function for one that comes from `cinch.yml` or another runtime source.
+- **Declarations.** Two or more package-level declarations of a kind share one `var (...)` or
+  `const (...)` block; a lone one stays a line.
+- **Doc comments** are optional on exported identifiers: add one only when the why is not obvious from
+  the signature. `manifestVar`, `manifestSetting` and `sortedKeys` are the model.
+- **Files** group by feature, not one function per file. A generic helper goes where its concern lives,
+  not in the file of its first caller.
 
 ## Environment
 

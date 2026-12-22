@@ -1,7 +1,6 @@
 #!/bin/sh
-# harness-template v4
-# scripts/release.sh [remote]: tag v<version> on main and push main and the tag. Managed by the
-# harness template, never edited in a repo. The remote defaults to origin.
+# scripts/release.sh [remote]: tag v<version> on main and push main and the tag. The remote
+# defaults to origin.
 #
 # The version is `scripts/version.sh show`. The tag is annotated. Refuses (exit 1) when not on
 # main, when tracked files have staged or unstaged changes, or when a merge or squash is in
@@ -9,7 +8,7 @@
 #   tag already on HEAD       says so and still pushes main and the tag
 #   tag on another commit     no version-relevant change has landed since that release: nothing
 #                             is tagged, main is still pushed
-# See .docs/git-conventions.md (§ Release). Delivery (deploy, install) is not this script's job.
+# See .docs/landing.md (§ Release). Delivery (deploy, install) is not this script's job.
 set -eu
 
 PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$HOME/.local/bin:$HOME/go/bin:/usr/local/go/bin:$PATH"

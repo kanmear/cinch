@@ -1,7 +1,6 @@
 #!/bin/sh
-# harness-template v4
 # scripts/version.sh <show|major|minor|patch|file>: the repo's version, kept in a root
-# VERSION file holding `x.y.z` (one line). Managed by the harness template, never edited in a repo.
+# VERSION file holding `x.y.z` (one line).
 #
 #   show    print x.y.z (the release tag is v<x.y.z>)
 #   major   bump the major, reset minor and patch; rewrite VERSION and print `old -> new`

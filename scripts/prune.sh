@@ -1,7 +1,5 @@
 #!/bin/sh
-# harness-template v4
 # scripts/prune.sh [--confirm]: delete local topic branches whose squash already landed on main.
-# Managed by the harness template, never edited in a repo.
 #
 # A branch has landed when either test passes, tried in this order:
 #   1. no diff: merging it into main would change nothing. `git merge-tree --write-tree main

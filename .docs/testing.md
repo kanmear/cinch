@@ -1,5 +1,4 @@
 # Testing
-<!-- harness-template v2 -->
 
 ## Commands
 
@@ -16,8 +15,8 @@ CI (`.github/workflows/test.yml`) runs build, `make check`, `go test -race ./...
 ## Test Structure
 
 Table tests with `cases` and `t.Run(name, ...)`; scratch git repos come from the helper in
-`internal/cinch` (`gitTestHelper`), so new tests call it instead of writing another. Style and
-helpers are in [Stack conventions](stack-conventions.md#tests). Look at `internal/cinch/archive_test.go`
+`internal/cinch` (`gitTestHelper`), so new tests call it instead of writing another. Style is
+in the Tests section of `.docs/defaults/stack.md`. A new check or command ships with tests. Look at `internal/cinch/archive_test.go`
 for a command test and `internal/cinch/links_test.go` for a check test.
 
 ## Rule Markers

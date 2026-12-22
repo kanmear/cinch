@@ -1,19 +1,14 @@
-# harness-template v3
-# go-cli stack of the harness template (one Go command-line tool: main.go at the repo root, no
-# server, released as binaries by goreleaser). Seeded once, then the repo's own.
-# Repo extras beyond the template's contract: install-bin.
+# One Go command-line tool: main.go at the repo root, no server, released as binaries by goreleaser.
 
-# ===== PARAMETERS: the only block to edit when adopting the template =====
+# ===== PARAMETERS =====
 # Repo and binary name; `make build` writes $(BIN_DIR)/$(NAME).
 NAME := cinch
 # Where `make build` puts the binary. `bin` (gitignore it) keeps a build out of the way; point it
 # at a directory on PATH (BIN_DIR := $(HOME)/.local/bin) to make a build also the install.
 BIN_DIR ?= bin
 # There are no ports, DEPLOY_HOST or ENV_FILE here: a CLI is delivered as a tagged release that
-# goreleaser builds in CI. Add PORT_BASE and a require-free-ports guard (see the go stack) only if
-# the repo grows a server or a fake service that `make dev` has to start.
-# The Go variable `-X` stamps the version into. The template's default is `var version` in
-# package main; cinch's is the exported `var Version` in main.go. `.goreleaser.yml` hard-codes the
+# goreleaser builds in CI.
+# The Go variable `-X` stamps the version into: `var Version` in main.go. `.goreleaser.yml` hard-codes the
 # same variable in its `-X` (goreleaser cannot read make variables); change both together.
 VERSION_VAR ?= main.Version
 # ===== end parameters =====
@@ -147,7 +142,7 @@ ship:
 	@$(MAKE) --no-print-directory V=$(V) release
 	@echo "==> shipped: goreleaser builds the release in CI (.github/workflows/release.yml)"
 
-# ===== Git flow (trunk on main; see .docs/git-conventions.md) =====
+# ===== Git flow (trunk on main; see .docs/landing.md) =====
 
 # Run from a topic branch: squashes it onto main as `merge: <branch>`. A squash and not
 # --no-ff on purpose: the post-commit hook bumps the version only for a single-parent

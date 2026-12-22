@@ -1,8 +1,7 @@
 #!/bin/sh
-# harness-template v4
 # scripts/post-commit-version-bump.sh <pattern>...: after a squash-merge lands on main, bump the
-# version and fold the change into that commit with an amend. Managed by the harness template,
-# never edited in a repo: the version-relevant paths arrive as arguments.
+# version and fold the change into that commit with an amend. The version-relevant
+# paths arrive as arguments.
 #
 # Registered under hooks.post-commit in cinch.yml, e.g.
 #   run: scripts/post-commit-version-bump.sh '*.go' go.mod go.sum
@@ -11,7 +10,7 @@
 # only if one matches, so a docs-only or tooling-only merge never bumps.
 #
 # Acts only on branch `main`, on a single-parent commit whose subject is `merge: <prefix>/...`
-# (the squash made by `make merge`; see .docs/git-conventions.md, § Version bump table):
+# (the squash made by `make merge`; see .docs/landing.md § Version):
 #   feature/                      minor
 #   fix/ refactor/ perf/ ui/      patch
 #   chore/ docs/ and the rest     none

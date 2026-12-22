@@ -1,0 +1,9 @@
+# Shared cinch settings synced from mind_palace (`make sync`).
+# Per-repo overrides live in cinch.yml (`extends: cinch.shared.yml`).
+
+plans:
+  lifecycle: tasks
+  gate: [make check, make test, cinch check]
+
+commit:
+  pattern: '^(feat|fix|ui|docs|style|refactor|test|chore|perf)(!)?( \[[a-z+-]+\])?: .+'
