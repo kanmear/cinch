@@ -42,7 +42,7 @@ tier three is small in isolation but compounds.
 | 35 | [`cinch owes`: what a change obliges](plans/35-owes.md) | — | **built** — print-only; the first of three state-derived views (`next`, `here`, `owes`); T5 (blocking or not) waits on a release and two weeks of output |
 | 36 | [`cinch next` and the task-format plan](plans/36-next.md) | — | **built** — print-only `next`; the plan grammar is opt-in per repo (`plans.lifecycle: tasks`), and this repo runs on it; T6 waits on a release and forum's switch |
 | 37 | [harness-template on the task format](plans/37-template-next.md) | — | **planned** — the session-start hook prints what `cinch next` lists; a new repo is seeded on `tasks`; work is in `harness-template` (now `mind_palace`) |
-| 38 | [mind_palace part 1](plans/38-mind-palace-part-1.md) | — | **in progress** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends`; T4 (`extends`) and T5 (release) remain |
+| 38 | mind_palace part 1 | — | **complete** — optional `.docs/workflows/` in `check`, hook-shims-only `init`, `rules.enforce: false`, and shared settings via `extends` (CINCH-029 to 031). Part 2, retiring what the cut repos no longer use (`render`, `upgrade`, `workflow(s)`, `index`), waits until every consumer repo is cut. The plan file is deleted; git history has it |
 | 39 | Hooks git can run, and a brief without workflow orders | — | **complete** — `check` finds and `init` repairs a hook shim without its executable bit, and pre-commit runs that check by default; `cinch next` ends at the `gate` line. The plan file is deleted; git history has it |
 ## Reading order vs. build order
 
