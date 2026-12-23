@@ -202,16 +202,13 @@ func selectPlanTasks(tasks []planTask) planTasks {
 			if plan.build < 0 {
 				plan.build = i
 			}
+		case markOwner:
+			plan.owner = append(plan.owner, i)
 		case markDone:
 			done++
 		}
 		if task.field(taskCommitField) != nil {
 			plan.commit = append(plan.commit, i)
-		}
-	}
-	for i, task := range tasks {
-		if task.mark == markOwner && (plan.build < 0 || i < plan.build) {
-			plan.owner = append(plan.owner, i)
 		}
 	}
 	switch {

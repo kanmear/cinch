@@ -349,6 +349,21 @@ func TestSeededDefectPlansOwnerMissing(t *testing.T) {
 	wantOnePlansFinding(t, defect, tasksCleanPlan, map[string]string{"rules.md": tasksRulesDoc}, 15, "[?]", "**Owner:**")
 }
 
+// catch-matrix: plans | caught | a [ ] task with a Commit line (CINCH-026)
+// cinch:rule CINCH-026
+func TestSeededDefectPlansCommitOnOpenTask(t *testing.T) {
+	extra := map[string]string{"rules.md": tasksRulesDoc}
+	done := insertLine(tasksCleanPlan, 12, "**Commit:** feat: one")
+	open := replaceLine(done, 8, "**Status:** [ ]")
+	t.Run("done", func(t *testing.T) {
+		wantOnePlansFinding(t, open, done, extra, 12, "T1", "[ ]", "**Commit:**")
+	})
+	t.Run("owner", func(t *testing.T) {
+		owner := replaceLine(replaceLine(done, 8, "**Status:** [?]"), 9, "**Owner:** check it")
+		wantOnePlansFinding(t, open, owner, extra, 12, "T1", "[ ]", "**Commit:**")
+	})
+}
+
 // catch-matrix: plans | caught | a task field other than Status, Files, Rules, Verify, Owner, Commit (CINCH-026)
 // cinch:rule CINCH-026
 func TestSeededDefectPlansUnknownField(t *testing.T) {

@@ -145,7 +145,7 @@ func (r *planRuleDocs) get() bool {
 	return r.scanErr == nil
 }
 
-// checkPlansTasks is plans.lifecycle: tasks: the nine findings of CINCH-026
+// checkPlansTasks is plans.lifecycle: tasks: the findings of CINCH-026
 // on every plan directly in plans/ or plans/fix/, nothing in plans/archive/.
 func checkPlansTasks(roots checkRoots, docsRoot string) checkResult {
 	var findings []finding
@@ -221,6 +221,10 @@ func taskPlanFindings(roots checkRoots, file, name, content string, rules *planR
 		}
 		if validMark && task.mark == markOwner && task.field(planOwnerField) == nil {
 			add(status.line, fmt.Sprintf("task %s is [?] and has no **%s:** field (say what the owner has to do)", task.id, planOwnerField))
+		}
+
+		if commit := task.field(taskCommitField); commit != nil && validMark && task.mark == markTodo {
+			add(commit.line, fmt.Sprintf("task %s is [ ] and has a **%s:** field (only a verified task waits for a commit: mark it [x] or [?], or remove the line)", task.id, taskCommitField))
 		}
 
 		for _, field := range task.fields {

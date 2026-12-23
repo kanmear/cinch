@@ -75,12 +75,12 @@ func TestPlanTasksState(t *testing.T) {
 			state: "in progress", build: []string{"T2"}, owner: []string{"T1"},
 		},
 		{
-			name: "an owner task below the first todo is not listed", plan: fixturePlan(taskDone, taskTodo, taskOwner),
-			state: "in progress", build: []string{"T2"},
+			name: "an owner task below the first todo is listed", plan: fixturePlan(taskDone, taskTodo, taskOwner),
+			state: "in progress", build: []string{"T2"}, owner: []string{"T3"},
 		},
 		{
 			name: "owner tasks on both sides of the first todo", plan: fixturePlan(taskOwner, taskDone, taskOwner, taskTodo, taskOwner),
-			state: "in progress", build: []string{"T4"}, owner: []string{"T1", "T3"},
+			state: "in progress", build: []string{"T4"}, owner: []string{"T1", "T3", "T5"},
 		},
 		{
 			name: "no todo left lists every owner task", plan: fixturePlan(taskDone, taskOwner, taskOwner),

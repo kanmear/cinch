@@ -114,21 +114,21 @@ repository, so an unbound rule or a stray marker fails CI.
     `**Status:**` line above `## Tasks`; a `###` heading under `## Tasks`
     that is not `### T<n>: <title>`; a task ID used twice; a task whose
     `**Status:**` line is missing or holds anything but `[ ]`, `[?]` or
-    `[x]`; a `[?]` task with no `**Owner:**` line; a line in a task that
-    starts with a bold `**<name>:**` other than Status, Files, Rules, Verify,
-    Owner and Commit; a rule ID on a `**Rules:**` line that no rule doc
-    defines; a link in a task to an anchor of the same file that no heading
-    of the file produces; a `[x]` task that a rule's ignore reason
-    `test lands in <plan> T<n>` still names, `<plan>` being the plan's file
-    name without `.md`. Text inside a fenced code block is none of these. A
-    plan with no `## Tasks` section has no findings.
+    `[x]`; a `[?]` task with no `**Owner:**` line; a `**Commit:**` line in
+    a `[ ]` task; a line in a task that starts with a bold `**<name>:**`
+    other than Status, Files, Rules, Verify, Owner and Commit; a rule ID on
+    a `**Rules:**` line that no rule doc defines; a link in a task to an
+    anchor of the same file that no heading of the file produces; a `[x]`
+    task that a rule's ignore reason `test lands in <plan> T<n>` still
+    names, `<plan>` being the plan's file name without `.md`. Text inside a
+    fenced code block is none of these. A plan with no `## Tasks` section
+    has no findings.
 27. **CINCH-027** A plan's state and its waiting work are computed from the
     task marks alone, in file order. A plan with no task is a `draft`; with
     every task `[ ]` it is `planned`; with every task `[x]` it is `done`;
     otherwise it is `in progress`. The task to build is the first `[ ]`
-    task. The tasks waiting on the owner are the `[?]` tasks above it, or
-    every `[?]` task when no `[ ]` task is left. The tasks waiting to be
-    committed are those with a `**Commit:**` line.
+    task. The tasks waiting on the owner are every `[?]` task. The tasks
+    waiting to be committed are those with a `**Commit:**` line.
 28. **CINCH-028** `cinch next` reads the working tree, changes no file, and
     exits 0 unless the scan itself fails. With the task to build it prints
     the task's block as written, the item text of each rule the task names,
