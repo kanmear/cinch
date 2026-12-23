@@ -11,6 +11,8 @@ paths:
     - internal/cinch/hook_test.go
     - internal/cinch/impact_test.go
     - internal/cinch/rules_json_test.go
+    # the walkthrough page shows an example repo's markers
+    - landing.html
 
 # A floor for the installed binary, which the hooks run. A build from source (`go run . check` in CI)
 # reports version `dev` and skips this check.
